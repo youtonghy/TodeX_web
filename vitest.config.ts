@@ -1,5 +1,6 @@
 import { resolve } from 'node:path';
 import { defineConfig } from 'vitest/config';
+import { boardUiAliases, boardUiDependencies } from './boardui.config.ts';
 
 const webRoot = import.meta.dirname;
 
@@ -9,7 +10,9 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      // BoardUI components import through '@/…'.
+      // BoardUI components import through '@/…'; its directories must come
+      // before the catch-all '@'.
+      ...boardUiAliases,
       '@': resolve(webRoot, 'src/renderer'),
       '@renderer': resolve(webRoot, 'src/renderer'),
       '@todex/protocol': resolve(webRoot, '../TodeX_protocol/src'),
@@ -21,6 +24,7 @@ export default defineConfig({
       '@noble/post-quantum': resolve(webRoot, 'node_modules/@noble/post-quantum'),
       '@react-native-community/netinfo': resolve(webRoot, 'src/renderer/stubs/netinfo.ts'),
     },
+    dedupe: boardUiDependencies,
   },
   test: {
     environment: 'jsdom',

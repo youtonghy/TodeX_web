@@ -65,14 +65,14 @@ trusted_proxies = ["172.17.0.2"]
 
 ## 构建镜像
 
-GitHub Actions 的 `docker` 工作流需手动触发（**Actions → docker → Run workflow**），输入发行版本号（如 `1.2.3`）。它会推送 `ghcr.io/youtonghy/todex_web:<version>`（默认同时推送 `:latest`），需要仓库密钥 `HEROUI_KEY`（`hp_…`）以便 `hpsetup` 获取授权的 `@heroui-pro/react` 内容；`protocol_ref` 输入指定编译所用的 `youtonghy/TodeX_protocol` 分支或标签。
+GitHub Actions 的 `docker` 工作流需手动触发（**Actions → docker → Run workflow**），输入发行版本号（如 `1.2.3`）。它会推送 `ghcr.io/youtonghy/todex_web:<version>`（默认同时推送 `:latest`），需要仓库密钥 `HEROUI_KEY`（`hp_…`）以便 `hpsetup` 获取授权的 `@heroui-pro/react` 内容，以及 `BOARDUI_REPO_SSH_KEY`（私有仓库 `youtonghy/TodeX_boardui` 的只读 deploy key）以检出 BoardUI 源码；`protocol_ref` 输入指定编译所用的 `youtonghy/TodeX_protocol` 分支或标签。
 
-本地构建需要一个同级的 `TodeX_protocol` 检出作为 `todexprotocol` 构建上下文，并在 shell 中导出 `HEROUI_KEY`。密钥以 BuildKit secret 传入，不会写进镜像层。[`compose.build.yaml`](../compose.build.yaml) 在服务上叠加了 `build` 配置：
+本地构建需要同级的 `TodeX_protocol` 检出作为 `todexprotocol` 构建上下文，以及有权访问的私有 `TodeX_boardui` 检出作为 `todexboardui` 构建上下文，并在 shell 中导出 `HEROUI_KEY`。密钥以 BuildKit secret 传入，不会写进镜像层。[`compose.build.yaml`](../compose.build.yaml) 在服务上叠加了 `build` 配置：
 
 ```bash
 export HEROUI_KEY="hp_..."
 docker compose -f compose.yaml -f compose.build.yaml up -d --build
-# TODEX_PROTOCOL_DIR=/path/to/TodeX_protocol 和 TODEX_BUILD_VERSION=1.2.3 可覆盖默认值
+# TODEX_PROTOCOL_DIR=/path/to/TodeX_protocol、TODEX_BOARDUI_DIR=/path/to/TodeX_boardui 和 TODEX_BUILD_VERSION=1.2.3 可覆盖默认值
 ```
 
 等价的 `docker buildx` 命令：
@@ -80,6 +80,7 @@ docker compose -f compose.yaml -f compose.build.yaml up -d --build
 ```bash
 docker buildx build \
   --build-context todexprotocol=/path/to/TodeX_protocol \
+  --build-context todexboardui=/path/to/TodeX_boardui \
   --secret id=HEROUI_KEY,env=HEROUI_KEY \
   --build-arg TODEX_BUILD_VERSION=1.2.3 \
   -t todex-web .

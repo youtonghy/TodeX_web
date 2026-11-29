@@ -2,6 +2,7 @@ import { resolve } from 'node:path';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig, type Plugin } from 'vite';
+import { boardUiAliases, boardUiDependencies } from './boardui.config.ts';
 import { createBackendProxy, deploymentConfig, parseBackendList } from './server/backends.ts';
 import { createReleaseCatalogHandler } from './server/releases.ts';
 
@@ -45,9 +46,11 @@ export default defineConfig({
   },
   plugins: [react(), tailwindcss(), releasesApi, deploymentApi],
   resolve: {
-    dedupe: ['react', 'react-dom', '@heroui/react', 'react-aria-components'],
+    dedupe: [...new Set(['react', 'react-dom', '@heroui/react', 'react-aria-components', ...boardUiDependencies])],
     alias: {
-      // BoardUI components import through '@/…'.
+      // BoardUI components import through '@/…'; its directories must come
+      // before the catch-all '@'.
+      ...boardUiAliases,
       '@': resolve(webRoot, 'src/renderer'),
       '@renderer': resolve(webRoot, 'src/renderer'),
       '@todex/protocol': resolve(webRoot, '../TodeX_protocol/src'),

@@ -58,6 +58,14 @@ jobs:
           path: TodeX_protocol
           ref: ${{ inputs.protocol_ref }}
 
+      - name: Check out BoardUI sources
+        # Licensed BoardUI source, kept in a private repository (README "Development").
+        uses: actions/checkout@v6
+        with:
+          repository: youtonghy/TodeX_boardui
+          path: TodeX_boardui
+          ssh-key: ${{ secrets.BOARDUI_REPO_SSH_KEY }}
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
 
@@ -89,6 +97,7 @@ jobs:
           context: TodeX_web
           build-contexts: |
             todexprotocol=${{ github.workspace }}/TodeX_protocol
+            todexboardui=${{ github.workspace }}/TodeX_boardui
           push: true
           platforms: linux/amd64,linux/arm64
           build-args: |

@@ -1,10 +1,12 @@
 # syntax=docker/dockerfile:1
 
-# This build expects the sibling TodeX_protocol checkout as a named build
-# context, because the web bundle compiles protocol sources from
-# ../TodeX_protocol/src:
+# This build expects the sibling TodeX_protocol and TodeX_boardui checkouts as
+# named build contexts, because the web bundle compiles protocol sources from
+# ../TodeX_protocol/src and the licensed BoardUI components from the private
+# ../TodeX_boardui/src (README "Development"):
 #
-#   docker buildx build --build-context todexprotocol=/path/to/TodeX_protocol -t todex-web .
+#   docker buildx build --build-context todexprotocol=/path/to/TodeX_protocol \
+#     --build-context todexboardui=/path/to/TodeX_boardui -t todex-web .
 #
 # The licensed @heroui-pro/react contents are fetched by hpsetup with the hp_
 # key; pass it as a build secret (never in a build-arg or copied file):
@@ -50,6 +52,9 @@ RUN --mount=type=secret,id=HEROUI_KEY,env=HEROUI_KEY \
 RUN mkdir -p /build/TodeX_protocol \
     && ln -s /build/TodeX_web/node_modules /build/TodeX_protocol/node_modules
 COPY --from=todexprotocol src /build/TodeX_protocol/src
+# BoardUI sources resolve their packages through the app's aliases and dedupe
+# (boardui.config.ts), so they need no node_modules of their own.
+COPY --from=todexboardui src /build/TodeX_boardui/src
 
 FROM deps AS build
 COPY . .

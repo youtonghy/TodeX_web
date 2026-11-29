@@ -15,7 +15,7 @@
     "build": "pnpm run build:client && pnpm run build:server",
     "start": "node dist-server/server/index.js",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit -p tsconfig.web.json && tsc --noEmit -p tsconfig.server.json",
+    "typecheck": "node ./scripts/check-boardui.mjs && tsc --noEmit -p tsconfig.web.json && tsc --noEmit -p tsconfig.server.json",
     "check:sync": "node ./scripts/check-shared-sync.mjs",
     "test": "vitest run",
     "test:e2e": "playwright test"
