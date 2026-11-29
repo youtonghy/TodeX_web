@@ -165,7 +165,7 @@ describe('opencode model entries', () => {
       },
     };
     const model: ModelFormEntry = {
-      id: 'm-pro', name: '', contextWindow: '128000', maxTokens: '4096',
+      ...emptyModelEntry('m-pro'), contextWindow: '128000', maxTokens: '4096',
       reasoning: true, efforts: ['high'],
     };
     const next = buildSettingsConfig('opencode', {
