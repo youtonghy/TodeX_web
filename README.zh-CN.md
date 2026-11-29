@@ -168,7 +168,7 @@ docker compose up -d
 
 ## 开发
 
-需要 Node.js 22+、pnpm 11，并在本目录旁检出 [TodeX_protocol](https://github.com/youtonghy/TodeX_protocol) 和 TodeX_boardui。工作台使用的授权组件库 BoardUI 不在本仓库中：它的源码连同 TodeX 的修改放在私有仓库 `youtonghy/TodeX_boardui`，由 `boardui.config.ts` 和 `tsconfig.web.json` 把 `@/components/{base,application,foundations}/…`、`@/utils/…`、`@/hooks/…` 导入解析到 `../TodeX_boardui/src`。CI 通过能读取该仓库的 fine-grained personal access token（secret `BOARDUI_REPO_TOKEN`）检出它。在全新检出中安装依赖时，需要在 `HEROUI_AUTH_TOKEN` 中提供授权的界面组件包令牌。
+需要 Node.js 22+、pnpm 11，并在本目录旁检出 [TodeX_protocol](https://github.com/youtonghy/TodeX_protocol) 和 TodeX_boardui。工作台与公开站点使用的授权组件库 BoardUI 不在本仓库中：它的源码连同 TodeX 的修改放在私有仓库 `youtonghy/TodeX_boardui`，由 `boardui.config.ts` 和 `tsconfig.web.json` 把 `@/components/{base,application,foundations}/…`、`@/utils/…`、`@/hooks/…` 导入解析到 `../TodeX_boardui/src`。CI 通过能读取该仓库的 fine-grained personal access token（secret `BOARDUI_REPO_TOKEN`）检出它。
 
 ```bash
 pnpm install

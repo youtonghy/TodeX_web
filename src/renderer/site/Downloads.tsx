@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Button, ListBox, Select, Skeleton } from '@heroui/react';
-import { buttonVariants } from '@heroui/styles';
 import { RiAppleFill, RiArrowDownLine, RiArrowRightLine, RiArrowRightUpLine, RiComputerLine, RiDownloadLine, RiServerLine, RiTerminalBoxLine, RiWindowsFill } from '@remixicon/react';
+import { Button, ButtonLink } from '@/components/base/buttons/button';
+import { SegmentedControl, SegmentedControlItem } from '@/components/base/segmented-control/segmented-control';
+import { Select, SelectItem } from '@/components/base/select/select';
 import { useLocale, useT } from '../i18n';
 import { CopyCommand } from './CopyCommand';
 import { loadReleaseCatalog, type Release, type ReleaseAsset, type ReleaseCatalog } from './releases';
@@ -49,11 +50,9 @@ function DesktopCard({ platform, releases }: { platform: Platform; releases: Rel
       <p className="download-description">{t('site.downloads.desktopDescription')}</p>
       {release ? <>
         <div className="release-control">
-          <Select aria-label={t('site.downloads.versionLabel', { product: productName })} value={version} onChange={(value) => { if (typeof value === 'string') setVersion(value); }} className="release-select">
-            <Select.Trigger><Select.Value /><Select.Indicator /></Select.Trigger>
-            <Select.Popover className="website-select-popover"><ListBox>
-              {releases.map((item) => <ListBox.Item key={item.version} id={item.version} textValue={item.version}>{item.version}<ListBox.ItemIndicator /></ListBox.Item>)}
-            </ListBox></Select.Popover>
+          <Select aria-label={t('site.downloads.versionLabel', { product: productName })} selectedKey={version} onSelectionChange={(value) => { if (typeof value === 'string') setVersion(value); }}
+            className="release-select" popoverClassName="website-select-popover">
+            {releases.map((item) => <SelectItem key={item.version} id={item.version} textValue={item.version}>{item.version}</SelectItem>)}
           </Select>
           <span className="release-status"><i />{version === releases[0]?.version ? t('site.downloads.stable') : t('site.downloads.history')}</span>
         </div>
@@ -79,8 +78,8 @@ function DesktopCardSkeleton() {
       <div className="download-card-top"><span className="product-symbol"><RiComputerLine size={23} /></span><span className="mono">01 / YOUR WORKSPACE</span></div>
       <h3>TodeX Desktop</h3>
       <p className="download-description">{t('site.downloads.desktopDescription')}</p>
-      <div className="release-control"><Skeleton className="download-skeleton download-skeleton-select" /><Skeleton className="download-skeleton download-skeleton-status" /></div>
-      <div className="download-assets"><Skeleton className="download-skeleton download-skeleton-asset" /><Skeleton className="download-skeleton download-skeleton-asset" /></div>
+      <div className="release-control"><span className="download-skeleton download-skeleton-select" /><span className="download-skeleton download-skeleton-status" /></div>
+      <div className="download-assets"><span className="download-skeleton download-skeleton-asset" /><span className="download-skeleton download-skeleton-asset" /></div>
       <span className="download-loading-text">{t('site.downloads.loading')}</span>
     </article>
   );
@@ -92,7 +91,7 @@ function DesktopCardError({ onRetry }: { onRetry: () => void }) {
     <div className="download-unavailable-panel" role="alert">
       <p>{t('site.downloads.error')}</p>
       <div className="download-unavailable-actions">
-        <Button variant="primary" onPress={onRetry}>{t('site.downloads.retry')}</Button>
+        <Button variant="primary" className="site-button" onClick={onRetry}>{t('site.downloads.retry')}</Button>
         <a href={`${desktopRepository}/releases`} target="_blank" rel="noreferrer">Desktop <RiArrowRightUpLine size={14} /></a>
       </div>
     </div>
@@ -135,9 +134,10 @@ export function Downloads() {
   return (
     <section className="downloads section-width" id="downloads" aria-labelledby="download-heading">
       <div className="section-heading centered"><span className="eyebrow"><span /> READY WHEN YOU ARE</span><h2 id="download-heading">{t('site.downloads.title')}</h2><p>{t('site.downloads.subtitle')}</p></div>
-      <div className="platform-picker" role="group" aria-label={t('site.downloads.platformLabel')}>
-        {platforms.map(({ id, label, Icon }) => <Button key={id} variant="ghost" aria-pressed={platform === id} className={platform === id ? 'platform-button selected' : 'platform-button'} onPress={() => setPlatform(id)}><Icon size={18} />{label}</Button>)}
-      </div>
+      <SegmentedControl className="platform-picker" aria-label={t('site.downloads.platformLabel')} selectedKeys={[platform]}
+        onSelectionChange={(keys) => { const [next] = [...keys]; if (next === 'macos' || next === 'windows' || next === 'linux') setPlatform(next); }}>
+        {platforms.map(({ id, label, Icon }) => <SegmentedControlItem key={id} id={id} className="platform-button"><Icon size={18} aria-hidden />{label}</SegmentedControlItem>)}
+      </SegmentedControl>
       <div className="download-grid">
         {state.status === 'ready' ? <DesktopCard key={state.catalog.checkedAt} platform={platform} releases={state.catalog.desktop} />
           : state.status === 'error' ? <DesktopCardError onRetry={() => setAttempt((count) => count + 1)} />
@@ -149,7 +149,7 @@ export function Downloads() {
         <div><span className="mobile-release-icon" aria-hidden="true">↗</span><span><strong>TodeX Native</strong><small>{t('site.downloads.mobileBody')}</small><a className="text-link" href="/docs/mobile">{t('site.workflows.resume.link')} <RiArrowRightLine size={14} /></a></span></div>
         <a className="text-link" href="https://github.com/youtonghy/TodeX_native" target="_blank" rel="noreferrer">{t('site.downloads.mobileRepo')} <RiArrowRightUpLine size={16} /></a>
       </div>
-      <p className="browser-alternative">{t('site.downloads.hasBackend')}<a href="/app" className={buttonVariants({ variant: 'ghost' })}>{t('site.downloads.openWeb')} <RiArrowRightUpLine size={16} /></a></p>
+      <p className="browser-alternative">{t('site.downloads.hasBackend')}<ButtonLink href="/app" variant="ghost" trailingIcon={RiArrowRightUpLine}>{t('site.downloads.openWeb')}</ButtonLink></p>
     </section>
   );
 }

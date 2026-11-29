@@ -1,5 +1,5 @@
 {
-  // Root config so editors and the shadcn CLI resolve project aliases; the
+  // Root config so editors resolve project aliases (BoardUI included); the
   // build still typechecks via tsconfig.web.json / tsconfig.server.json.
   "extends": "./tsconfig.web.json"
 }

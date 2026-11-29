@@ -1,16 +1,14 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Button } from '@heroui/react';
-import { useTree } from '@headless-tree/react';
-import { hotkeysCoreFeature, selectionFeature, syncDataLoaderFeature } from '@headless-tree/core';
-import { Markdown, type MarkdownProps } from '@heroui-pro/react/markdown';
 import { RiArrowLeftLine, RiArrowRightLine, RiArrowRightUpLine, RiBookOpenLine, RiCloseLine, RiGithubLine, RiMenuLine, RiSearchLine } from '@remixicon/react';
-import { baseMarkdownComponents } from '../../components/markdownComponents';
-import { Tree, TreeItem, TreeItemLabel } from '../../components/reui/tree';
-import { useLocale, useT, type Locale } from '../../i18n';
+import type { Components } from 'react-markdown';
+import { IconAction } from '@/components/ui/icon-action';
+import { TreeView, TreeViewItem } from '@/components/base/tree-view/tree-view';
+import { useLocale, useT } from '../../i18n';
 import brand from '../../assets/brand/t-icon-light.png';
 import { LanguageSwitcher } from '../LanguageSwitcher';
 import { DocsDemo } from './DocsDemo';
-import { ancestorsOf, defaultDocSlug, docPageOrder, docSectionIds, docsRootId, getDocsContent, isDocSlug, pageToItemId, parseDocSegments, type DocTreeItem } from './docsContent';
+import { DocsMarkdown } from './DocsMarkdown';
+import { ancestorsOf, defaultDocSlug, docPageOrder, docsRootId, getDocsContent, isDocSlug, pageToItemId, parseDocSegments, type DocTreeItem } from './docsContent';
 import './docs.css';
 
 const repository = 'https://github.com/youtonghy/TodeX_desktop';
@@ -50,23 +48,32 @@ function tocOf(markdown: string): TocEntry[] {
   return entries;
 }
 
-export function DocsPage() {
-  const locale = useLocale();
-  // Remount on locale change: useTree captures the dataLoader (and its items
-  // map) at creation, so a fresh instance is what relocalizes nav titles.
-  // The current page survives the remount via the URL.
-  return <DocsPageView key={locale} locale={locale} />;
+/** One nav node and its children; ids are the item keys in `items`. */
+function renderNavItem(id: string, items: Record<string, DocTreeItem>): ReactNode {
+  const item = items[id];
+  if (!item) return null;
+  return (
+    <TreeViewItem key={id} id={id} label={item.title} icon={null}>
+      {item.children?.map((child) => renderNavItem(child, items))}
+    </TreeViewItem>
+  );
 }
 
-function DocsPageView({ locale }: { locale: Locale }) {
+export function DocsPage() {
+  const locale = useLocale();
+  // Remount on locale change so the nav, search and page state start fresh
+  // in the new language; the current page survives via the URL.
+  return <DocsPageView key={locale} />;
+}
+
+function DocsPageView() {
   const t = useT();
+  const locale = useLocale();
   const docs = getDocsContent(locale);
   const [slug, setSlug] = useState(() => slugFromPath(window.location.pathname));
-  // Folders the user opened/closed. Section ids always stay expanded (they are
-  // non-folder group headers whose children render while the id is expanded).
-  const [expanded, setExpanded] = useState<string[]>(() => [
-    ...new Set([...docSectionIds, ...ancestorsOf(slugFromPath(window.location.pathname))]),
-  ]);
+  // Folders the user opened/closed. Sections render as static group labels,
+  // each over its own tree, so their ids are never in this list.
+  const [expanded, setExpanded] = useState<string[]>(() => ancestorsOf(slugFromPath(window.location.pathname)));
   const [query, setQuery] = useState('');
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [activeHeading, setActiveHeading] = useState('');
@@ -83,7 +90,7 @@ function DocsPageView({ locale }: { locale: Locale }) {
   const filtered = useMemo(() => (searching ? docs.filterTree(query) : null), [docs, searching, query]);
   const items = filtered?.items ?? docs.treeItems;
   const expandedItems = filtered?.expandedIds ?? expanded;
-  const selectedItems = useMemo(() => [pageToItemId.get(page.slug) ?? page.slug], [page.slug]);
+  const selectedItem = pageToItemId.get(page.slug) ?? page.slug;
 
   const navigate = useCallback((target: string) => {
     if (!isDocSlug(target)) return;
@@ -94,24 +101,14 @@ function DocsPageView({ locale }: { locale: Locale }) {
     window.scrollTo({ top: 0 });
   }, []);
 
-  const tree = useTree<DocTreeItem>({
-    rootItemId: docsRootId,
-    state: { expandedItems, selectedItems },
-    setExpandedItems: (ids) => {
-      if (!searching) setExpanded(ids);
-    },
-    getItemName: (item) => item.getItemData()?.title ?? '',
-    isItemFolder: (item) => !item.getItemData()?.isSection && (item.getItemData()?.children?.length ?? 0) > 0,
-    dataLoader: {
-      getItem: (itemId) => items[itemId],
-      getChildren: (itemId) => items[itemId]?.children ?? [],
-    },
-    onPrimaryAction: (item) => {
-      const target = item.getItemData()?.page;
-      if (target) navigate(target);
-    },
-    features: [syncDataLoaderFeature, selectionFeature, hotkeysCoreFeature],
-  });
+  // Choosing a row opens its page; a folder without a page toggles instead.
+  const activate = useCallback((id: string) => {
+    const item = items[id];
+    if (item?.page) navigate(item.page);
+    else if (item?.children?.length && !searching) {
+      setExpanded((prev) => (prev.includes(id) ? prev.filter((key) => key !== id) : [...prev, id]));
+    }
+  }, [items, navigate, searching]);
 
   useEffect(() => {
     const onPop = () => {
@@ -158,8 +155,7 @@ function DocsPageView({ locale }: { locale: Locale }) {
     return () => observer.disconnect();
   }, [page.slug, toc]);
 
-  const markdownComponents = useMemo<NonNullable<MarkdownProps['components']>>(() => ({
-    ...baseMarkdownComponents,
+  const markdownComponents = useMemo<Components>(() => ({
     h2: ({ children, node: _node, ...props }) => <h2 id={slugify(textOf(children))} {...props}>{children}</h2>,
     h3: ({ children, node: _node, ...props }) => <h3 id={slugify(textOf(children))} {...props}>{children}</h3>,
     a: ({ href, children, node: _node, ref: _ref, ...props }) => {
@@ -192,21 +188,22 @@ function DocsPageView({ locale }: { locale: Locale }) {
         <kbd>/</kbd>
       </label>
       {searching && !filtered?.expandedIds.length ? <p className="docs-no-results">{t('docs.nav.noResults')}</p> : null}
-      <Tree tree={tree} indent={16} toggleIconType="chevron" className="docs-tree" aria-label={t('docs.nav.main')}>
-        {tree.getItems().map((item) => {
-          const data = item.getItemData();
-          return (
-            <TreeItem
-              key={item.getId()}
-              item={item}
-              className={data.isSection ? 'docs-tree-section' : undefined}
-              aria-current={data.page === page.slug ? 'page' : undefined}
-            >
-              <TreeItemLabel>{data.title}</TreeItemLabel>
-            </TreeItem>
-          );
-        })}
-      </Tree>
+      {items[docsRootId]?.children?.map((sectionId) => {
+        const section = items[sectionId];
+        if (!section) return null;
+        const headingId = `docs-nav-${sectionId}`;
+        return (
+          <div className="docs-nav-section" key={sectionId}>
+            <p className="docs-nav-section-title" id={headingId}>{section.title}</p>
+            <TreeView aria-labelledby={headingId} size="sm" showGuides={false} className="docs-tree"
+              disallowEmptySelection selectedKeys={[selectedItem]} expandedKeys={expandedItems}
+              onSelectionChange={(keys) => { if (keys !== 'all') { const [id] = [...keys]; if (typeof id === 'string') activate(id); } }}
+              onExpandedChange={(keys) => { if (!searching) setExpanded([...keys].filter((key): key is string => typeof key === 'string')); }}>
+              {section.children?.map((child) => renderNavItem(child, items))}
+            </TreeView>
+          </div>
+        );
+      })}
     </>
   );
 
@@ -223,23 +220,19 @@ function DocsPageView({ locale }: { locale: Locale }) {
           <LanguageSwitcher />
           <a className="docs-header-link" href={repository} target="_blank" rel="noreferrer" aria-label="GitHub"><RiGithubLine size={17} /></a>
           <a href="/app" className="docs-open-app">{t('site.nav.openApp')} <RiArrowRightUpLine size={13} /></a>
-          <Button variant="ghost" isIconOnly className="docs-nav-toggle" aria-label={drawerOpen ? t('site.nav.closeMenu') : t('site.nav.openMenu')}
-            aria-expanded={drawerOpen} onPress={() => setDrawerOpen(!drawerOpen)}>
-            {drawerOpen ? <RiCloseLine size={19} /> : <RiMenuLine size={19} />}
-          </Button>
+          <IconAction icon={drawerOpen ? RiCloseLine : RiMenuLine} className="docs-nav-toggle"
+            aria-label={drawerOpen ? t('site.nav.closeMenu') : t('site.nav.openMenu')} aria-expanded={drawerOpen} onClick={() => setDrawerOpen(!drawerOpen)} />
         </div>
       </header>
 
       <div className="docs-layout">
         {/* One <aside> serves both layouts: sticky sidebar on desktop, fixed
-            drawer on mobile — the headless-tree instance must mount in exactly
-            one place, so the nav is not duplicated across containers. */}
+            drawer on mobile — the nav trees mount in exactly one place, so
+            ids and focus are never duplicated across containers. */}
         <aside className={`docs-sidebar${drawerOpen ? ' open' : ''}`} aria-label={t('docs.nav.main')}>
           <div className="docs-drawer-head">
             <span>{t('docs.brand')}</span>
-            <Button variant="ghost" isIconOnly aria-label={t('site.nav.closeMenu')} onPress={() => setDrawerOpen(false)}>
-              <RiCloseLine size={18} />
-            </Button>
+            <IconAction icon={RiCloseLine} aria-label={t('site.nav.closeMenu')} onClick={() => setDrawerOpen(false)} />
           </div>
           <nav className="docs-nav">{nav}</nav>
         </aside>
@@ -256,7 +249,7 @@ function DocsPageView({ locale }: { locale: Locale }) {
               {segment.kind === 'demo' ? (
                 <DocsDemo scene={segment.scene} />
               ) : (
-                <Markdown id={`${page.slug}#${part}`} components={markdownComponents}>{segment.content}</Markdown>
+                <DocsMarkdown components={markdownComponents}>{segment.content}</DocsMarkdown>
               )}
             </Fragment>
           ))}

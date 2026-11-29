@@ -168,7 +168,7 @@ Without `TODEX_BACKENDS`, each browser connects to its own backends directly. Pu
 
 ## Development
 
-Requirements: Node.js 22+, pnpm 11, and [TodeX_protocol](https://github.com/youtonghy/TodeX_protocol) and TodeX_boardui checkouts next to this directory. BoardUI, the licensed component library behind the workbench, is not part of this repository: its source, with the TodeX changes, lives in the private `youtonghy/TodeX_boardui` repository, and `boardui.config.ts` and `tsconfig.web.json` resolve the `@/components/{base,application,foundations}/…`, `@/utils/…` and `@/hooks/…` imports into `../TodeX_boardui/src`. CI checks it out with a fine-grained personal access token that can read it (the `BOARDUI_REPO_TOKEN` secret). Installing dependencies in a clean checkout needs a licensed UI package token in `HEROUI_AUTH_TOKEN`.
+Requirements: Node.js 22+, pnpm 11, and [TodeX_protocol](https://github.com/youtonghy/TodeX_protocol) and TodeX_boardui checkouts next to this directory. BoardUI, the licensed component library behind the workbench and the public site, is not part of this repository: its source, with the TodeX changes, lives in the private `youtonghy/TodeX_boardui` repository, and `boardui.config.ts` and `tsconfig.web.json` resolve the `@/components/{base,application,foundations}/…`, `@/utils/…` and `@/hooks/…` imports into `../TodeX_boardui/src`. CI checks it out with a fine-grained personal access token that can read it (the `BOARDUI_REPO_TOKEN` secret).
 
 ```bash
 pnpm install

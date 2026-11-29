@@ -46,7 +46,7 @@ export default defineConfig({
   },
   plugins: [react(), tailwindcss(), releasesApi, deploymentApi],
   resolve: {
-    dedupe: [...new Set(['react', 'react-dom', '@heroui/react', 'react-aria-components', ...boardUiDependencies])],
+    dedupe: [...new Set(['react', 'react-dom', 'react-aria-components', ...boardUiDependencies])],
     alias: {
       // BoardUI components import through '@/…'; its directories must come
       // before the catch-all '@'.

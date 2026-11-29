@@ -1,6 +1,3 @@
-@import "@heroui-pro/react/css/components/markdown.css";
-@import "@heroui-pro/react/css/components/code-block.css";
-
 /* Docs page — same light palette as the marketing site (website.css loads
    first and defines the :root tokens this file reuses). */
 
@@ -49,7 +46,7 @@
 .docs-nav-toggle { display: none !important; }
 
 /* The site language switcher is sized for the hero; compact it here. */
-.docs-header .language-select [data-slot="select-trigger"] { min-height: 34px; height: 34px; padding-block: 4px; }
+.docs-header .language-select-trigger { height: 34px; }
 
 /* ---------- Layout ---------- */
 
@@ -80,59 +77,18 @@
 
 .docs-no-results { margin: 10px 12px 0; font-size: 12px; color: #8b958e; }
 
-/* ---------- ReUI tree as docs nav ---------- */
+/* ---------- BoardUI TreeView as docs nav ---------- */
 
-/* The tree's Tailwind utilities read theme vars; re-theme them to the site
-   palette inside this scope (unlayered rules beat the utility layer). */
-.docs-tree {
-  padding: 0 2px;
-  --background: transparent;
-  --accent: #eef1ec;
-  --accent-foreground: #15222e;
-}
-
-.docs-tree [data-slot="tree-item-label"] {
-  font-size: 13px;
-}
-.docs-tree [data-slot="tree-item-label"] > svg {
-  color: #98a19b;
-}
-
-/* Keyboard focus: the label's ring is the single indicator — mute the page's
-   generic button outline on tree items and tint the ring with the accent. */
-.docs-tree [data-slot="tree-item"]:focus-visible {
-  outline: none;
-}
-.docs-tree [data-slot="tree-item"]:focus-visible > [data-slot="tree-item-label"] {
-  --tw-ring-color: rgb(206 99 69 / 30%);
-}
-
-/* Current page (headless-tree selection is driven by the route). */
-.docs-tree [data-slot="tree-item"][data-selected="true"] > [data-slot="tree-item-label"] {
-  background: #ce634514;
-  color: #b0512f;
-  font-weight: 550;
-}
-
-/* Section headers are non-folder items kept permanently expanded — style them
-   as static group labels. */
-.docs-tree [data-slot="tree-item"].docs-tree-section {
-  margin-top: 10px;
-  cursor: default;
-}
-.docs-tree [data-slot="tree-item"].docs-tree-section:first-of-type {
-  margin-top: 0;
-}
-.docs-tree .docs-tree-section > [data-slot="tree-item-label"],
-.docs-tree .docs-tree-section:hover > [data-slot="tree-item-label"] {
-  background: transparent;
-  padding: 2px 6px;
-  font-size: 10px;
-  font-weight: 500;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: #98a19b;
-}
+/* Each section is a static label over its own tree. The trees drop the
+   card chrome BoardUI gives a standalone TreeView so the nav reads as one
+   list; rows keep BoardUI's hover/selection surface, retinted to the brand
+   accent for the current page. */
+.docs-nav-section { display: flex; flex-direction: column; gap: 4px; }
+.docs-nav-section-title { margin: 6px 8px 0; font-size: 10px; font-weight: 500; letter-spacing: .07em; text-transform: uppercase; color: #98a19b; }
+.docs-nav-section:first-of-type .docs-nav-section-title { margin-top: 0; }
+.docs-tree { border: 0; border-radius: 0; background: transparent; padding: 0; }
+.docs-tree [role="row"] { font-size: 13px; color: #3b4852; }
+.docs-tree [role="row"][data-selected] { background: #ce634514; color: #b0512f; font-weight: 550; }
 
 /* ---------- Content ---------- */
 
@@ -149,15 +105,34 @@
 .docs-title { font-size: 40px; font-weight: 450; letter-spacing: -.045em; line-height: 1.15; margin: 0 0 10px; color: #15222e; }
 .docs-description { font-size: 14.5px; line-height: 1.75; color: #67757c; margin: 0 0 30px; }
 
-/* Content column tunes for the shared Markdown styles. */
-.docs-content .markdown { font-size: 14.5px; color: #2c3a45; }
-.docs-content .markdown h2 { font-size: 24px; font-weight: 500; letter-spacing: -.03em; margin-top: 44px; scroll-margin-top: 80px; }
-.docs-content .markdown h3 { font-size: 17px; font-weight: 550; letter-spacing: -.02em; margin-top: 30px; scroll-margin-top: 80px; }
-.docs-content .markdown blockquote { font-style: normal; background: #f4f7f1; border-color: #d8e0cf; border-radius: 0 8px 8px 0; padding: 12px 16px; }
-.docs-content .markdown blockquote > p { margin: 0; }
-.docs-content .markdown code.markdown__inline-code { background: #eef1ea; color: #b0512f; }
-.docs-content .markdown a { color: #b0512f; text-decoration: none; }
-.docs-content .markdown a:hover { text-decoration: underline; }
+/* Docs prose (DocsMarkdown). Tailwind's preflight resets every margin, so
+   the rhythm is set here; tokens come from the BoardUI theme. */
+.docs-markdown { font-size: 14.5px; line-height: 1.8; color: #2c3a45; overflow-wrap: break-word; }
+.docs-markdown > * + * { margin-top: 16px; }
+.docs-markdown h2 { font-size: 24px; font-weight: 500; letter-spacing: -.03em; line-height: 1.3; color: #15222e; margin-top: 44px; scroll-margin-top: 80px; }
+.docs-markdown h3 { font-size: 17px; font-weight: 550; letter-spacing: -.02em; line-height: 1.4; color: #15222e; margin-top: 30px; scroll-margin-top: 80px; }
+.docs-markdown h4 { font-size: 15px; font-weight: 550; color: #15222e; margin-top: 24px; }
+.docs-markdown strong { font-weight: 600; color: #15222e; }
+.docs-markdown a { color: #b0512f; text-decoration: none; }
+.docs-markdown a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.docs-markdown :is(ul, ol) { display: flex; flex-direction: column; gap: 6px; padding-inline-start: 22px; }
+.docs-markdown ul { list-style-type: disc; }
+.docs-markdown ol { list-style-type: decimal; }
+.docs-markdown li::marker { color: #a3aca6; }
+.docs-markdown li > :is(ul, ol) { margin-top: 6px; }
+.docs-markdown li > p + p { margin-top: 8px; }
+.docs-markdown blockquote { background: #f4f7f1; border-inline-start: 2px solid #d8e0cf; border-radius: 0 8px 8px 0; padding: 12px 16px; color: #4a5560; }
+.docs-markdown hr { border: 0; border-top: 1px solid #e3e7e0; margin-block: 32px; }
+.docs-markdown table { width: 100%; border-collapse: collapse; font-size: 13.5px; line-height: 1.6; }
+.docs-markdown :is(th, td) { border: 1px solid #e3e7e0; padding: 8px 12px; text-align: start; vertical-align: top; }
+.docs-markdown th { background: #f4f6f2; font-weight: 550; color: #15222e; }
+.docs-inline-code { border-radius: 6px; background: #eef1ea; color: #b0512f; padding: 2px 6px; font: .86em "SFMono-Regular", Consolas, "Liberation Mono", monospace; }
+
+/* BoardUI CodeBlock (components/ui/code-block): Shiki renders both themes
+   into CSS variables; the site is light only. Mirrors styles/global.css. */
+.docs-markdown .code-block-code pre { margin: 0; padding: 8px 12px 12px; background: transparent !important; overflow-x: auto; font-size: 12.5px; line-height: 1.7; }
+.docs-markdown .code-block-code .shiki,
+.docs-markdown .code-block-code .shiki span { color: var(--shiki-light, var(--color-text-primary)); }
 
 /* Prev / next */
 

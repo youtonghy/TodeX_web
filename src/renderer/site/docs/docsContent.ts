@@ -120,8 +120,6 @@ export function ancestorsOf(slug: string): string[] {
 
 export const docsRootId = 'docs-root';
 
-export const docSectionIds: string[] = docNavSeed.map((section) => section.id);
-
 // slug → nav item id. Today ids equal page slugs, but keep the lookup so the
 // two can diverge without breaking selection.
 export const pageToItemId: ReadonlyMap<string, string> = (() => {
@@ -153,11 +151,11 @@ export type DocsContent = {
   nav: DocNavNode[];
   /** slug → localized page, with English fallback for untranslated pages. */
   pages: Record<string, DocPage>;
-  /** Flat id → item map the tree's dataLoader reads. */
+  /** Flat id → item map the nav trees render from. */
   treeItems: Record<string, DocTreeItem>;
   /** slug → { title, trail } for breadcrumbs. */
   navIndex: ReadonlyMap<string, { title: string; trail: string[] }>;
-  /** Prunes nav to nodes matching `query`, flattened for the dataLoader. */
+  /** Prunes nav to nodes matching `query`, flattened like `treeItems`. */
   filterTree: (query: string) => { items: Record<string, DocTreeItem>; expandedIds: string[] };
 };
 

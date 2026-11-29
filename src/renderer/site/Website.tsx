@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { Button } from '@heroui/react';
-import { buttonVariants } from '@heroui/styles';
 import { RiArrowDownLine, RiArrowRightLine, RiArrowRightUpLine, RiCloseLine, RiCodeSSlashLine, RiCommandLine, RiComputerLine, RiGitBranchLine, RiGithubLine, RiGlobalLine, RiMenuLine, RiServerLine, RiShieldCheckLine, RiTerminalBoxLine } from '@remixicon/react';
+import { ButtonLink } from '@/components/base/buttons/button';
+import { IconAction } from '@/components/ui/icon-action';
 import { ProviderIcon } from '../components/ProviderIcon';
 import { useLocale, useT } from '../i18n';
 import brand from '../assets/brand/t-icon-light.png';
@@ -30,7 +30,7 @@ function Navigation() {
   }, []);
   const links = [{ href: '#possibilities', label: t('site.nav.possibilities') }, { href: '#how-it-works', label: t('site.nav.how') }, { href: '/docs', label: t('site.nav.docs') }, { href: '#downloads', label: t('site.nav.downloads') }];
   return <header className="site-header">
-    <nav className="site-nav" aria-label={t('site.nav.main')}><Brand /><div className="desktop-nav-links">{links.map((link) => <a href={link.href} key={link.href}>{link.label}</a>)}</div><div className="nav-actions"><LanguageSwitcher /><a href="/app" className={`${buttonVariants({ variant: 'primary' })} site-button nav-app`}>{t('site.nav.openApp')} <RiArrowRightUpLine size={16} /></a><Button variant="ghost" isIconOnly className="mobile-menu-button" aria-label={open ? t('site.nav.closeMenu') : t('site.nav.openMenu')} aria-expanded={open} aria-controls="mobile-navigation" onPress={() => setOpen(!open)}>{open ? <RiCloseLine size={21} /> : <RiMenuLine size={21} />}</Button></div></nav>
+    <nav className="site-nav" aria-label={t('site.nav.main')}><Brand /><div className="desktop-nav-links">{links.map((link) => <a href={link.href} key={link.href}>{link.label}</a>)}</div><div className="nav-actions"><LanguageSwitcher /><ButtonLink href="/app" className="site-button nav-app" trailingIcon={RiArrowRightUpLine}>{t('site.nav.openApp')}</ButtonLink><IconAction icon={open ? RiCloseLine : RiMenuLine} className="mobile-menu-button" aria-label={open ? t('site.nav.closeMenu') : t('site.nav.openMenu')} aria-expanded={open} aria-controls="mobile-navigation" onClick={() => setOpen(!open)} /></div></nav>
     {open && <nav id="mobile-navigation" className="mobile-navigation" aria-label={t('site.nav.mobile')}><LanguageSwitcher className="mobile-language-switcher" />{links.map((link) => <a href={link.href} key={link.href} onClick={() => setOpen(false)}>{link.label}<RiArrowRightUpLine size={17} /></a>)}<a href={repository} target="_blank" rel="noreferrer">GitHub<RiGithubLine size={17} /></a></nav>}
   </header>;
 }
@@ -117,7 +117,7 @@ export function Website() {
         <a href="#downloads" className="hero-badge mono"><span /> TODEX 2.0 <span className="badge-divider">/</span> {t('site.hero.badge')} <RiArrowRightUpLine size={12} /></a>
         <h1 id="hero-heading">{t('site.hero.title1')}<br />{t('site.hero.title2')}<span className="hero-highlight">{t('site.hero.titleHighlight')}<svg viewBox="0 0 360 18" preserveAspectRatio="none" aria-hidden="true"><path d="M3 13Q130-2 353 8M46 16Q216 7 357 14" /></svg></span>{t('site.hero.title3')}</h1>
         <p className="hero-description">{t('site.hero.description')}<br /><span>{t('site.hero.subtitle')}</span></p>
-        <div className="hero-actions"><a href="#downloads" className={`${buttonVariants({ variant: 'primary', size: 'lg' })} site-button hero-download`}><RiArrowDownLine size={18} /> {t('site.hero.download')} <RiArrowRightUpLine size={17} /></a><a href="/app" className="hero-secondary">{t('site.hero.openBrowser')} <RiArrowRightLine size={17} /></a></div>
+        <div className="hero-actions"><ButtonLink href="#downloads" className="site-button hero-download" leadingIcon={RiArrowDownLine} trailingIcon={RiArrowRightUpLine}>{t('site.hero.download')}</ButtonLink><a href="/app" className="hero-secondary">{t('site.hero.openBrowser')} <RiArrowRightLine size={17} /></a></div>
         <div className="hero-footnotes"><span><RiGithubLine size={14} /> {t('site.hero.footnote')}</span><a href="#workspace">{t('site.hero.explore')} <RiArrowDownLine size={13} /></a><span className="mono">BUILT FOR YOUR NEXT IDEA ↗</span></div>
       </section>
       <section className="workspace-section section-width" id="workspace" aria-label={t('site.preview.sectionLabel')}><WorkbenchPreview /><div className="preview-caption"><span><span className="tiny-dot" /> ONE WORKSPACE. EVERY POSSIBILITY.</span><p>{t('site.preview.caption')}</p></div></section>
@@ -144,7 +144,7 @@ export function Website() {
       <section className="how-section" id="how-it-works" aria-labelledby="how-heading"><div className="section-width how-inner"><div className="how-intro"><span className="eyebrow"><span /> LOCAL ROOTS. LIMITLESS REACH.</span><h2 id="how-heading">{t('site.how.title1')}<br />{t('site.how.title2')}</h2><p>{t('site.how.lede1')}<br />{t('site.how.lede2')}</p><a href={`${backendRepository}#quick-start`} target="_blank" rel="noreferrer" className="text-link">{t('site.how.guide')} <RiArrowRightUpLine size={17} /></a><div className="connection-map" aria-label={t('site.how.mapLabel')}><div className="connection-clients"><span><RiComputerLine size={20} /> Desktop</span><span><RiGlobalLine size={20} /> Web</span></div><div className="connection-lines" aria-hidden="true"><span /><span /></div><div className="connection-backend"><RiServerLine size={24} /><span>{t('site.how.backend')}<small>{t('site.how.backendSub')}</small></span><i /></div></div></div><ol className="setup-steps"><li><span className="step-number mono">01</span><div><h3>{t('site.how.step1.title')}</h3><p>{t('site.how.step1.body')}</p><CopyCommand command="todex-agentd tui" label={t('site.how.copy.label')} /></div></li><li><span className="step-number mono">02</span><div><h3>{t('site.how.step2.title')}</h3><p>{t('site.how.step2.body')}</p><span className="step-note"><RiShieldCheckLine size={14} /> {t('site.how.step2.note')}</span></div></li><li><span className="step-number mono">03</span><div><h3>{t('site.how.step3.title')}</h3><p>{t('site.how.step3.body')}</p><a href="/app" className="text-link">{t('site.how.step3.link')} <RiArrowRightLine size={16} /></a></div></li></ol></div></section>
       <PrivacyPromise />
       <Downloads />
-      <section className="closing-section"><span className="eyebrow"><span /> THE NEXT CHAPTER IS YOURS</span><h2>{t('site.closing.title')}</h2><p>{t('site.closing.body')}</p><a href="/app" className={`${buttonVariants({ variant: 'primary', size: 'lg' })} site-button`}>{t('site.closing.cta')} <RiArrowRightUpLine size={18} /></a><span className="closing-coordinate mono" aria-hidden="true">IDEA → BUILD → WHAT'S NEXT?</span></section>
+      <section className="closing-section"><span className="eyebrow"><span /> THE NEXT CHAPTER IS YOURS</span><h2>{t('site.closing.title')}</h2><p>{t('site.closing.body')}</p><ButtonLink href="/app" className="site-button" trailingIcon={RiArrowRightUpLine}>{t('site.closing.cta')}</ButtonLink><span className="closing-coordinate mono" aria-hidden="true">IDEA → BUILD → WHAT'S NEXT?</span></section>
     </main>
     <footer className="site-footer section-width">
       <div className="footer-top">

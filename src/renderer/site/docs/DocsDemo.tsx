@@ -3,8 +3,9 @@
 // once it is on screen; the reader can pause it, restart it, or jump to any
 // step from the step bar.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Button } from '@heroui/react';
 import { RiArrowLeftSLine, RiArrowRightSLine, RiPauseFill, RiPlayFill, RiResetLeftLine } from '@remixicon/react';
+import { Button } from '@/components/base/buttons/button';
+import { IconAction } from '@/components/ui/icon-action';
 import brand from '../../assets/brand/t-icon-light.png';
 import { useLocale, useT, type MessageKey } from '../../i18n';
 import { DEMO_SCENE_STEPS, demoFrameSize, demoSceneUrl, isDemoStatusMessage, type DemoPlaybackMessage, type DemoScene, type DemoSeekMessage } from '../../demo/playback';
@@ -151,19 +152,13 @@ export function DocsDemo({ scene = 'walkthrough' }: { scene?: DemoScene }) {
       </div>
       <figcaption className="docs-demo-controls">
         {status.ended ? (
-          <Button size="sm" variant="ghost" isIconOnly aria-label={t('docs.demo.replay')} onPress={restart}><RiResetLeftLine size={16} /></Button>
+          <IconAction size="sm" icon={RiResetLeftLine} aria-label={t('docs.demo.replay')} onClick={restart} />
         ) : (
-          <Button size="sm" variant="ghost" isIconOnly aria-label={paused ? t('docs.demo.play') : t('docs.demo.pause')} isDisabled={!ready}
-            onPress={() => setPaused(!paused)}>
-            {paused ? <RiPlayFill size={16} /> : <RiPauseFill size={16} />}
-          </Button>
+          <IconAction size="sm" icon={paused ? RiPlayFill : RiPauseFill} aria-label={paused ? t('docs.demo.play') : t('docs.demo.pause')} disabled={!ready}
+            onClick={() => setPaused(!paused)} />
         )}
-        <Button size="sm" variant="ghost" isIconOnly aria-label={t('docs.demo.prevStep')} isDisabled={current <= 0} onPress={() => goTo(current - 1)}>
-          <RiArrowLeftSLine size={16} />
-        </Button>
-        <Button size="sm" variant="ghost" isIconOnly aria-label={t('docs.demo.nextStep')} isDisabled={current >= steps.length - 1} onPress={() => goTo(current + 1)}>
-          <RiArrowRightSLine size={16} />
-        </Button>
+        <IconAction size="sm" icon={RiArrowLeftSLine} aria-label={t('docs.demo.prevStep')} disabled={current <= 0} onClick={() => goTo(current - 1)} />
+        <IconAction size="sm" icon={RiArrowRightSLine} aria-label={t('docs.demo.nextStep')} disabled={current >= steps.length - 1} onClick={() => goTo(current + 1)} />
         <ol className="docs-demo-steps" aria-label={t('docs.demo.steps')}>
           {steps.map((step, index) => {
             const stepLabel = t(stepKey(scene, step));
@@ -179,8 +174,8 @@ export function DocsDemo({ scene = 'walkthrough' }: { scene?: DemoScene }) {
         <span className="docs-demo-step" aria-live="polite">
           {current >= 0 && !status.ended ? <small>{current + 1}/{steps.length}</small> : null}{stepText}
         </span>
-        <Button size="sm" variant="ghost" className="docs-demo-restart" onPress={restart} isDisabled={!ready && !status.ended}>
-          <RiResetLeftLine size={14} /> {t('docs.demo.restart')}
+        <Button size="small" variant="secondary" className="docs-demo-restart" leadingIcon={RiResetLeftLine} onClick={restart} disabled={!ready && !status.ended}>
+          {t('docs.demo.restart')}
         </Button>
       </figcaption>
       <p className="docs-demo-note">{t(sceneKey(scene, 'caption'))} {t('docs.demo.note')}</p>
