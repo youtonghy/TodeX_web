@@ -126,6 +126,8 @@ TodeX Web 在同一个站点上提供两样东西：
 | :---: | :---: |
 | ![CLI 管理](docs/screenshots/settings-cli-zh.png) | ![Agent 调用](docs/screenshots/settings-agent-calling-zh.png) |
 
+**Agent 预设**（设置 › Agent 预设）是带有自己系统提示词的具名子 Agent。任何 Agent 会话都能通过 Agent 调用的 `agent_run` 工具启动它，子 Agent 以预设的系统提示词运行。预设里设置了的 Agent、模型和思考强度会被锁定，调用方不能修改；留空的由调用方决定。Claude Code 和 Codex 以真正的系统提示词接收它，其他 Agent 则在第一条消息里以指令块收到。预设需要开启 Agent 调用的 MCP 入口，配置同步会按名称在后端之间复制预设。
+
 ## 个人主页
 
 按 Agent 和模型统计 Token 用量、缓存命中率、活跃热力图和每月活跃对话。

@@ -126,6 +126,8 @@ See each agent CLI's installed and latest version, update or install it in one c
 | :---: | :---: |
 | ![CLI management](docs/screenshots/settings-cli-en.png) | ![Agent Calling](docs/screenshots/settings-agent-calling-en.png) |
 
+**Agent presets** (Settings › Agent presets) are named sub-agents with their own system prompt. Any agent session can launch one through Agent Calling's `agent_run` tool; the child runs with the preset's system prompt. An agent, model or reasoning effort set in the preset is locked, so the calling agent cannot change it; empty fields are left to the caller. Claude Code and Codex receive the prompt as a real system prompt; other agents get it as an instruction block in their first message. Presets need Agent Calling's MCP entry turned on, and config sync copies them between backends by name.
+
 ## Usage profile
 
 Token usage per agent and model, cache hit rate, an activity heatmap and active conversations by month.
