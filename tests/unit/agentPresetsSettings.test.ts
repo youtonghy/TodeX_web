@@ -13,7 +13,15 @@ vi.hoisted(() => {
 });
 let root: Root;
 let container: HTMLDivElement;
-beforeAll(() => { Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true, React }); });
+beforeAll(() => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true, React });
+  // The preset avatars draw on a canvas and pause off screen; jsdom has
+  // neither, and an avatar without a 2D context simply draws nothing.
+  Object.assign(globalThis, {
+    IntersectionObserver: class { observe() {} unobserve() {} disconnect() {} },
+  });
+  HTMLCanvasElement.prototype.getContext = (() => null) as typeof HTMLCanvasElement.prototype.getContext;
+});
 afterEach(() => { act(() => root?.unmount()); container?.remove(); vi.restoreAllMocks(); });
 
 const models = [
