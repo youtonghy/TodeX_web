@@ -1,7 +1,6 @@
 # Override that builds the image from this checkout instead of pulling it.
 # Requires sibling TodeX_protocol and private TodeX_boardui checkouts (or
-# TODEX_PROTOCOL_DIR / TODEX_BOARDUI_DIR) and HEROUI_KEY in the shell; the key is forwarded as a BuildKit secret, never
-# baked into layers.
+# TODEX_PROTOCOL_DIR / TODEX_BOARDUI_DIR).
 services:
   web:
     build:
@@ -11,9 +10,3 @@ services:
         todexboardui: ${TODEX_BOARDUI_DIR:-../TodeX_boardui}
       args:
         TODEX_BUILD_VERSION: ${TODEX_BUILD_VERSION:-DEV0.0.0}
-      secrets:
-        - HEROUI_KEY
-
-secrets:
-  HEROUI_KEY:
-    environment: HEROUI_KEY

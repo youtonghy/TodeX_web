@@ -5,7 +5,7 @@
 #
 # To build the image locally instead, layer compose.build.yaml on top:
 #
-#   HEROUI_KEY=hp_... docker compose -f compose.yaml -f compose.build.yaml up -d --build
+#   docker compose -f compose.yaml -f compose.build.yaml up -d --build
 services:
   web:
     image: ghcr.io/youtonghy/todex_web:${TODEX_WEB_TAG:-latest}
