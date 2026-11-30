@@ -13,6 +13,8 @@ import {
   renameKanbanTask,
   resetKanbanTasksForTests,
   setKanbanTaskStatus,
+  kanbanTaskDraftText,
+  updateKanbanTaskDetails,
 } from '../../src/renderer/session/kanbanTasks';
 import {
   mergeKanbanTasks,
@@ -138,6 +140,26 @@ it('merges remote tasks by updatedAt with tombstone deletes winning', () => {
   const deleted = mergeKanbanTasks(getKanbanTasks(), [tombstone]);
   expect(deleted[0].deletedAt).toBeGreaterThan(0);
   expect(kanbanTasksForWorkspace(deleted, 'w1')).toHaveLength(0);
+});
+
+it('a task date range keeps its start only before the due date', () => {
+  const task = addKanbanTask('w1', 'range', { startDate: '2026-10-01', dueDate: '2026-10-05' })!;
+  expect(task.startDate).toBe('2026-10-01');
+  // Moving only the due date makes a one-day task; a start at or after it is dropped.
+  updateKanbanTaskDetails(task.id, { dueDate: '2026-10-07' });
+  expect(getKanbanTasks()[0]).toMatchObject({ dueDate: '2026-10-07' });
+  expect(getKanbanTasks()[0].startDate).toBeUndefined();
+  updateKanbanTaskDetails(task.id, { startDate: '2026-10-09', dueDate: '2026-10-07' });
+  expect(getKanbanTasks()[0].startDate).toBeUndefined();
+  updateKanbanTaskDetails(task.id, { startDate: '2026-10-02', dueDate: '2026-10-07' });
+  expect(getKanbanTasks()[0].startDate).toBe('2026-10-02');
+  expect(kanbanTaskDraftText(getKanbanTasks()[0])).toContain('2026-10-02');
+  // Clearing the dates clears both, and the cleared start is pushed explicitly.
+  updateKanbanTaskDetails(task.id, { startDate: '', dueDate: '' });
+  expect(getKanbanTasks()[0].dueDate).toBeUndefined();
+  expect(prepareKanbanSyncPayload(getKanbanTasks())[0].startDate).toBe('');
+  // A start without a due date never sticks.
+  expect(addKanbanTask('w1', 'start only', { startDate: '2026-10-01' })!.startDate).toBeUndefined();
 });
 
 it('sync payload strips local connection tags and parses snake or camel records', () => {
