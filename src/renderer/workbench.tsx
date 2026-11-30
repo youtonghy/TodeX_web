@@ -8,6 +8,7 @@ import { AppRoot } from './AppRoot';
 import { IosUnsupportedNotice } from './components/IosUnsupportedNotice';
 import { useLocale, useT } from './i18n';
 import { installWebPlatformBridge } from './lib/webPlatform';
+import { applyAccent, readStoredAccent } from '@/components/application/theme/accent';
 import { applyAppearance } from './lib/appearance';
 import { loadWebDeployment } from './lib/webDeployment';
 import '@fontsource-variable/inter';
@@ -54,6 +55,8 @@ if (secure) {
   document.documentElement.dataset.windowChrome = window.todexWeb.app.windowChrome;
 }
 applyAppearance();
+// The accent engine stores the chosen palette; re-tint before first paint.
+applyAccent(readStoredAccent());
 
 const root = document.getElementById('root');
 if (!root) throw new Error('root element missing');
