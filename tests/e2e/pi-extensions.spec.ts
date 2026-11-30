@@ -98,9 +98,10 @@ test('renders Pi plugin state, protects drafts, routes commands and stops the ru
   await expect(page.getByText('此入口依赖 Pi 终端界面，当前 RPC 无法显示。请在 Pi 终端使用此功能。', { exact: true })).toBeVisible();
   expect(requests.some(item => item.type === 'conversation.prompt')).toBe(false);
   await composer.fill('/compact');
-  await expect(page.getByRole('option', { name: /原生插件压缩入口/ })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: /原生插件压缩入口/ })).toBeVisible();
   await composer.press('Enter');
-  await expect(composer).toHaveText('/compact ');
+  // The pick becomes the draft's leading command chip; nothing is sent yet.
+  await expect(composer.locator('[data-token-type="command"]')).toContainText('/compact');
   expect(requests.some(item => item.type === 'conversation.compact')).toBe(false);
   await composer.press('Enter');
   await expect.poll(() => requests.some(item => item.type === 'conversation.prompt' && item.payload.text === '/compact')).toBe(true);

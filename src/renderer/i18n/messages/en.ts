@@ -1094,6 +1094,10 @@ export const en: Messages = {
 
   // composer
   'composer.messageInput': 'Message input',
+  'composer.tokenReference': 'Reference',
+  'composer.tokenCommand': 'Command',
+  'composer.tokenCapability': 'MCP server',
+  'composer.tokenAttachment': 'Attachment',
 
   // workbench
   'workbench.tabTerminal': 'Terminal',

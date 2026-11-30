@@ -1094,6 +1094,10 @@ export const ja: Messages = {
 
   // composer
   'composer.messageInput': 'メッセージ入力',
+  'composer.tokenReference': '参照',
+  'composer.tokenCommand': 'コマンド',
+  'composer.tokenCapability': 'MCP サーバー',
+  'composer.tokenAttachment': '添付',
 
   // workbench
   'workbench.tabTerminal': 'ターミナル',
