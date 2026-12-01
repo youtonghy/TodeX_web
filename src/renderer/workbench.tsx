@@ -1,6 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { RiBookOpenLine } from '@remixicon/react';
+import { IconBookOpenLine } from '@/components/foundations/icons/icons';
 import { ButtonLink } from '@/components/base/buttons/button';
 import { DirectionProvider } from '@/components/foundations/direction/direction';
 import { Modal } from '@/components/ui/modal';
@@ -34,7 +34,7 @@ function SecureContextRequiredNotice() {
         isKeyboardDismissDisabled
         hideCloseButton
         footer={(
-          <ButtonLink href={SELF_HOSTING_GUIDE_URL} target="_blank" rel="noreferrer" leadingIcon={RiBookOpenLine}>
+          <ButtonLink href={SELF_HOSTING_GUIDE_URL} target="_blank" rel="noreferrer" leadingIcon={IconBookOpenLine}>
             {t('secureContext.guide')}
           </ButtonLink>
         )}

@@ -3,7 +3,7 @@
 // once it is on screen; the reader can pause it, restart it, or jump to any
 // step from the step bar.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { RiArrowLeftSLine, RiArrowRightSLine, RiPauseFill, RiPlayFill, RiResetLeftLine } from '@remixicon/react';
+import { IconArrowLeftSLine, IconArrowRightSLine, IconPauseFill, IconPlayFill, IconResetLeftLine } from '@/components/foundations/icons/icons';
 import { Button } from '@/components/base/buttons/button';
 import { IconAction } from '@/components/ui/icon-action';
 import brand from '../../assets/brand/t-icon-light.png';
@@ -152,13 +152,13 @@ export function DocsDemo({ scene = 'walkthrough' }: { scene?: DemoScene }) {
       </div>
       <figcaption className="docs-demo-controls">
         {status.ended ? (
-          <IconAction size="sm" icon={RiResetLeftLine} aria-label={t('docs.demo.replay')} onClick={restart} />
+          <IconAction size="sm" icon={IconResetLeftLine} aria-label={t('docs.demo.replay')} onClick={restart} />
         ) : (
-          <IconAction size="sm" icon={paused ? RiPlayFill : RiPauseFill} aria-label={paused ? t('docs.demo.play') : t('docs.demo.pause')} disabled={!ready}
+          <IconAction size="sm" icon={paused ? IconPlayFill : IconPauseFill} aria-label={paused ? t('docs.demo.play') : t('docs.demo.pause')} disabled={!ready}
             onClick={() => setPaused(!paused)} />
         )}
-        <IconAction size="sm" icon={RiArrowLeftSLine} aria-label={t('docs.demo.prevStep')} disabled={current <= 0} onClick={() => goTo(current - 1)} />
-        <IconAction size="sm" icon={RiArrowRightSLine} aria-label={t('docs.demo.nextStep')} disabled={current >= steps.length - 1} onClick={() => goTo(current + 1)} />
+        <IconAction size="sm" icon={IconArrowLeftSLine} aria-label={t('docs.demo.prevStep')} disabled={current <= 0} onClick={() => goTo(current - 1)} />
+        <IconAction size="sm" icon={IconArrowRightSLine} aria-label={t('docs.demo.nextStep')} disabled={current >= steps.length - 1} onClick={() => goTo(current + 1)} />
         <ol className="docs-demo-steps" aria-label={t('docs.demo.steps')}>
           {steps.map((step, index) => {
             const stepLabel = t(stepKey(scene, step));
@@ -174,7 +174,7 @@ export function DocsDemo({ scene = 'walkthrough' }: { scene?: DemoScene }) {
         <span className="docs-demo-step" aria-live="polite">
           {current >= 0 && !status.ended ? <small>{current + 1}/{steps.length}</small> : null}{stepText}
         </span>
-        <Button size="small" variant="secondary" className="docs-demo-restart" leadingIcon={RiResetLeftLine} onClick={restart} disabled={!ready && !status.ended}>
+        <Button size="small" variant="secondary" className="docs-demo-restart" leadingIcon={IconResetLeftLine} onClick={restart} disabled={!ready && !status.ended}>
           {t('docs.demo.restart')}
         </Button>
       </figcaption>

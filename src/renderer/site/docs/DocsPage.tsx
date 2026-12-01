@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { RiArrowLeftLine, RiArrowRightLine, RiArrowRightUpLine, RiBookOpenLine, RiCloseLine, RiGithubLine, RiMenuLine, RiSearchLine } from '@remixicon/react';
+import { IconArrowLeftLine, IconArrowRightLine, IconArrowRightUpLine, IconBookOpenLine, IconCloseLine, IconGithubLine, IconMenuLine, IconSearchLine } from '@/components/foundations/icons/icons';
 import type { Components } from 'react-markdown';
 import { IconAction } from '@/components/ui/icon-action';
 import { TreeView, TreeViewItem } from '@/components/base/tree-view/tree-view';
@@ -182,7 +182,7 @@ function DocsPageView() {
   const nav = (
     <>
       <label className="docs-search">
-        <RiSearchLine size={14} />
+        <IconSearchLine size={14} />
         <input type="search" value={query} placeholder={t('docs.search.placeholder')} aria-label={t('docs.search.placeholder')}
           onChange={(event) => setQuery(event.target.value)} />
         <kbd>/</kbd>
@@ -215,12 +215,12 @@ function DocsPageView() {
           <span>Tode<span className="brand-x">X</span><span className="brand-period">.</span></span>
         </a>
         <span className="docs-brand-divider" aria-hidden="true">/</span>
-        <a className="docs-section-link" href="/docs"><RiBookOpenLine size={14} /> {t('docs.brand')}</a>
+        <a className="docs-section-link" href="/docs"><IconBookOpenLine size={14} /> {t('docs.brand')}</a>
         <div className="docs-header-actions">
           <LanguageSwitcher />
-          <a className="docs-header-link" href={repository} target="_blank" rel="noreferrer" aria-label="GitHub"><RiGithubLine size={17} /></a>
-          <a href="/app" className="docs-open-app">{t('site.nav.openApp')} <RiArrowRightUpLine size={13} /></a>
-          <IconAction icon={drawerOpen ? RiCloseLine : RiMenuLine} className="docs-nav-toggle"
+          <a className="docs-header-link" href={repository} target="_blank" rel="noreferrer" aria-label="GitHub"><IconGithubLine size={17} /></a>
+          <a href="/app" className="docs-open-app">{t('site.nav.openApp')} <IconArrowRightUpLine size={13} /></a>
+          <IconAction icon={drawerOpen ? IconCloseLine : IconMenuLine} className="docs-nav-toggle"
             aria-label={drawerOpen ? t('site.nav.closeMenu') : t('site.nav.openMenu')} aria-expanded={drawerOpen} onClick={() => setDrawerOpen(!drawerOpen)} />
         </div>
       </header>
@@ -232,7 +232,7 @@ function DocsPageView() {
         <aside className={`docs-sidebar${drawerOpen ? ' open' : ''}`} aria-label={t('docs.nav.main')}>
           <div className="docs-drawer-head">
             <span>{t('docs.brand')}</span>
-            <IconAction icon={RiCloseLine} aria-label={t('site.nav.closeMenu')} onClick={() => setDrawerOpen(false)} />
+            <IconAction icon={IconCloseLine} aria-label={t('site.nav.closeMenu')} onClick={() => setDrawerOpen(false)} />
           </div>
           <nav className="docs-nav">{nav}</nav>
         </aside>
@@ -256,14 +256,14 @@ function DocsPageView() {
           <nav className="docs-prev-next" aria-label={t('docs.pagination.label')}>
             {prev ? (
               <a className="docs-pager prev" href={docsPath(prev.slug)} onClick={(event) => { event.preventDefault(); navigate(prev.slug); }}>
-                <RiArrowLeftLine size={15} />
+                <IconArrowLeftLine size={15} />
                 <span><small>{t('docs.pager.prev')}</small>{prev.title}</span>
               </a>
             ) : <span />}
             {next ? (
               <a className="docs-pager next" href={docsPath(next.slug)} onClick={(event) => { event.preventDefault(); navigate(next.slug); }}>
                 <span><small>{t('docs.pager.next')}</small>{next.title}</span>
-                <RiArrowRightLine size={15} />
+                <IconArrowRightLine size={15} />
               </a>
             ) : null}
           </nav>

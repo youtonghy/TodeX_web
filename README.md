@@ -170,6 +170,8 @@ Without `TODEX_BACKENDS`, each browser connects to its own backends directly. Pu
 
 Requirements: Node.js 22+, pnpm 11, and [TodeX_protocol](https://github.com/youtonghy/TodeX_protocol) and TodeX_boardui checkouts next to this directory. BoardUI, the licensed component library behind the workbench and the public site, is not part of this repository: its source, with the TodeX changes, lives in the private `youtonghy/TodeX_boardui` repository, and `boardui.config.ts` and `tsconfig.web.json` resolve the `@/components/{base,application,foundations}/…`, `@/utils/…` and `@/hooks/…` imports into `../TodeX_boardui/src`. CI checks it out with a fine-grained personal access token that can read it (the `BOARDUI_REPO_TOKEN` secret).
 
+The icons come in four styles the user picks in Settings > Appearance: the original Remix set and three HugeIcons Pro styles. Both come from BoardUI (`components/foundations/icons`), which carries the HugeIcons drawings it needs, so building needs no HugeIcons registry access.
+
 ```bash
 pnpm install
 pnpm dev     # website at http://127.0.0.1:5173, workbench at /app, demo at /demo

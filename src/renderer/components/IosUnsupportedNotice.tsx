@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { RiGithubLine } from '@remixicon/react';
+import { IconGithubLine } from '@/components/foundations/icons/icons';
 import { Button, ButtonLink } from '@/components/base/buttons/button';
 import { DirectionProvider } from '@/components/foundations/direction/direction';
 import { Modal } from '@/components/ui/modal';
@@ -33,7 +33,7 @@ export function IosUnsupportedNotice() {
         footer={(
           <>
             <Button variant="secondary" onClick={() => setIsOpen(false)}>{t('iosUnsupported.continue')}</Button>
-            <ButtonLink href={REPOSITORY_URL} target="_blank" rel="noreferrer" leadingIcon={RiGithubLine}>
+            <ButtonLink href={REPOSITORY_URL} target="_blank" rel="noreferrer" leadingIcon={IconGithubLine}>
               {t('iosUnsupported.repository')}
             </ButtonLink>
           </>
