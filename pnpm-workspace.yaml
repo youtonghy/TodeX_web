@@ -1,2 +1,7 @@
 allowBuilds:
   esbuild: true
+
+# Patched transitive dependency that eslint's own range does not pull in yet.
+# Drop once upstream ships the fixed version.
+overrides:
+  cross-spawn@^7: ^7.1.2
