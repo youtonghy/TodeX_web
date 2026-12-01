@@ -472,7 +472,7 @@ it('opens on the read-only status tab with changes, commits, PR and branch state
 it('names exactly how many earlier commits each expand reveals and collapses back without refetching', async () => {
   render({ tab: 'status' });
   await settle();
-  const rows = () => document.querySelectorAll('ol[aria-label="提交记录"] > li').length;
+  const rows = () => document.querySelectorAll('ol[aria-label^="提交记录"] > li').length;
   expect(rows()).toBe(1);
   expect(readGitLog).toHaveBeenCalledExactlyOnceWith(expect.anything(), '/project/current', 0, 6, expect.anything());
   await act(async () => { button('显示更早的 5 个提交').click(); });
