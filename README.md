@@ -88,6 +88,8 @@ A task board per workspace, with priorities, due dates and status, tasks pinned 
 | :---: | :---: |
 | ![Task board](docs/screenshots/task-board-en.png) | ![Plan calendar](docs/screenshots/plan-calendar-en.png) |
 
+**Schedule** sorts the Plan's waiting tasks into the next seven days' sessions (starting 07:00, 12:00, 17:00 and 22:00 in the backend's time zone): drop a task into a session and a new conversation sends its draft then; drag a booked card to move it; **Auto** places everything as a draft that only **Apply** schedules. The **Scheduled** list below collects every scheduled send on that backend, with send now, cancel and open.
+
 ## Private conversations
 
 Right-click or hold Send to choose how a message goes, then press Send: as a private conversation, which lives only in the backend's memory (nothing goes into history, and it is gone after a restart), or at a time you pick, with that conversation's agent, model and settings.

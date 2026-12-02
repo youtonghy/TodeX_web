@@ -863,7 +863,8 @@ Workspaces sit above conversations — or switch **Settings → Appearance → S
 ## Scheduled send & optional features
 
 - **Scheduled send**: type a message in a new or existing conversation, pick **Scheduled send** on the Send wheel and a time, then press Send. It goes with that conversation's agent, model, and settings. Until then, anything else sent there waits in the backend queue and goes in order at the same time, with **Send now**, **Change time**, and **Cancel schedule** controls above the composer. A **Plan** task's **Schedule send…** opens its conversation with the time picker up.
-- **Features (Settings → Features)**: show, fold under **More**, or turn off **Terminal** and **Plan**, and turn **Scheduled send** on or off, per device (removing their shortcuts and menus when off).
+- **Schedule page**: the sidebar's **Schedule** shows the next seven days as sessions starting at 07:00, 12:00, 17:00 and 22:00 in the backend's time zone, beside the **Plan** tasks still waiting. Drag a task into a session and a new conversation sends its draft at that session's start; drag a booked card to move its time. **Auto** places the whole stack as a draft that only **Apply** schedules. Right-click a card to set how much of a session it takes (25%, 50% or all of it, per device). The **Scheduled** list below has **Send now**, **Cancel schedule** and **Open conversation** for every scheduled send on that backend.
+- **Features (Settings → Features)**: show, fold under **More**, or turn off **Terminal**, **Plan** and **Schedule** (which also goes when **Scheduled send** is off), and turn **Scheduled send** on or off, per device (removing their shortcuts and menus when off).
 - **Connection pre-warming**: while a backend is booting, the sidebar waits up to 2 minutes instead of failing immediately, and the active conversation's agent is pre-warmed for faster first replies.
 
 ## Smart work mode & plan review
