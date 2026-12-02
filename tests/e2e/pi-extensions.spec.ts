@@ -63,6 +63,8 @@ test('renders Pi plugin state, protects drafts, routes commands and stops the ru
     localStorage.setItem('todex.web.conversations.v1', JSON.stringify([{ ...manifest, workspaceId: 'workspace-pi', v2ConversationId: manifest.id,
       backendConnectionId: 'default-backend', sessionId: 'v2_pi-browser', mode: 'implement', permissionMode: 'full-access' }]));
     localStorage.setItem('todex.web.activeSelection.v1', JSON.stringify({ workspaceId: 'workspace-pi', conversationId: manifest.id }));
+    // The first-run tour counts as seen; it would cover what this test clicks.
+    localStorage.setItem('todex.web.tour.v1', JSON.stringify({ completedAt: 0 }));
   }, { backend, manifest });
   await page.goto('/app');
   await openConversation(page);

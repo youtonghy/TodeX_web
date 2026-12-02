@@ -17,6 +17,7 @@ import {
   overrideBackendTransport,
 } from '../session/helpers';
 import { MESH_GROUPS_STORAGE_KEY, meshDeviceSecretKey } from '../session/meshGroups';
+import { TOUR_STORAGE_KEY } from '../session/tour';
 import { setLocale } from '../i18n';
 import {
   DEMO_OFFLINE_BACKEND_ID,
@@ -43,6 +44,9 @@ export function installDemoMode(): void {
     [CONVERSATIONS_STORAGE_KEY, demoJournals.map((journal) => demoConversationRecord(journal, conversationFromManifest(journal.manifest, journal.manifest.workspaceId ?? demoWorkspaces[0].id)))],
     [ACTIVE_SELECTION_STORAGE_KEY, { workspaceId: demoWorkspaces[0].id, conversationId: demoActiveConversationId }],
     [USAGE_RECORDS_STORAGE_KEY, demoUsageRecords],
+    // The first-run tour counts as seen, so it never covers the demo; `tour=1`
+    // shows it on the home page.
+    [TOUR_STORAGE_KEY, params.get('tour') === '1' ? { pending: true } : { completedAt: 0 }],
   ]);
 
   installWebPlatformBridge();

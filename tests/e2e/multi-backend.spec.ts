@@ -61,6 +61,8 @@ test('keeps several backends connected at once, each with its own workspaces', a
     sessionStorage.setItem('seeded', '1');
     localStorage.setItem('todex.locale', 'zh-CN');
     localStorage.setItem('todex.web.settings.v1', JSON.stringify({ serverUrl: url }));
+    // The first-run tour counts as seen; it would cover what this test clicks.
+    localStorage.setItem('todex.web.tour.v1', JSON.stringify({ completedAt: 0 }));
   }, first.url);
   await page.goto('/app');
 

@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { expectHome, openConversation } from './workbench';
+import { expectHome, openConversation, skipFirstRunTour } from './workbench';
 
 test('renders the responsive three-pane workbench without horizontal overflow', async ({ page }, testInfo) => {
+  await skipFirstRunTour(page);
   await page.goto('/app');
   await expect(page).toHaveTitle(/TodeX/);
   // A fresh browser opens the home page.
@@ -21,6 +22,23 @@ test('renders the responsive three-pane workbench without horizontal overflow', 
   await expect(page.getByRole('button', { name: '打开右侧面板' })).toBeVisible();
 
   await page.screenshot({ path: testInfo.outputPath(`${testInfo.project.name}.png`), fullPage: true });
+});
+
+test('a fresh browser gets the first-run tour once', async ({ browser }) => {
+  const context = await browser.newContext();
+  try {
+    const page = await context.newPage();
+    await page.goto('/app');
+    const tour = page.getByRole('dialog', { name: '欢迎使用 TodeX' });
+    await expect(tour).toBeVisible({ timeout: 30_000 });
+    await tour.getByRole('button', { name: '跳过' }).click();
+    await expect(tour).toBeHidden();
+    await page.reload();
+    await expectHome(page);
+    await expect(tour).toBeHidden();
+  } finally {
+    await context.close();
+  }
 });
 
 test('keeps local state isolated between browser contexts', async ({ browser }) => {

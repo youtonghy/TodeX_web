@@ -48,6 +48,8 @@ test('pairs with only the server URL, pins the verified key, chats and reads his
     localStorage.setItem('todex.locale', 'zh-CN');
     // An unused loopback port, so the default address never reaches a real daemon on :7345.
     localStorage.setItem('todex.web.settings.v1', JSON.stringify({ serverUrl: 'http://127.0.0.1:9' }));
+    // The first-run tour counts as seen; it would cover what this test clicks.
+    localStorage.setItem('todex.web.tour.v1', JSON.stringify({ completedAt: 0 }));
   });
   await page.goto('/app');
 

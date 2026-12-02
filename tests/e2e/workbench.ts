@@ -18,3 +18,9 @@ export async function openConversation(page: Page, name?: string): Promise<void>
   if (await drawer.isVisible()) await page.keyboard.press('Escape');
   await expect(page.getByRole('textbox', { name: '消息输入' })).toBeVisible();
 }
+
+/** Marks the first-run tour as seen before the page loads, so it does not
+ * cover what a test clicks. */
+export async function skipFirstRunTour(page: Page): Promise<void> {
+  await page.addInitScript(() => localStorage.setItem('todex.web.tour.v1', JSON.stringify({ completedAt: 0 })));
+}
