@@ -65,7 +65,7 @@ test('keeps the demo in memory, away from the workbench storage on the same orig
   await page.goto('/demo');
   await expectHome(page, 15_000);
   await openConversation(page, '重构结账页表单校验');
-  await expect(page.getByText('顺便把错误提示文案改成中文，并保持和设计规范一致的颜色。')).toBeVisible();
+  await expect(page.getByText('里的错误提示文案改成中文，颜色和')).toBeVisible();
   await page.goto('/demo-isolation-check');
   expect(await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('todex.')))).toEqual([]);
   expect(await page.evaluate(async () => (await indexedDB.databases()).map((db) => db.name))).not.toContain('todex.web.keys');
