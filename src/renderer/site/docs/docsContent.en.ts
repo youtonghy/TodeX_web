@@ -892,7 +892,7 @@ Choose **Smart** in a Claude Code conversation's work mode menu to run the two-s
 
 :::demo background-tasks
 
-- **Prompt box & forks**: \`@\` opens two-level references (\`@file:\`, \`@folder:\`, \`@chat:\`, \`@skill:\`, \`@mcp:\`, \`@app:\`, and SSH hosts); \`/\` runs slash commands; \`#\` references skills/MCPs; paste or drop images/files; click **Fork from this reply** under replies (any reply on Codex/Pi, latest reply on others). Codex supports \`/goal <objective>\`, and Pi accepts \`/todex compact <instructions>\`.
+- **Prompt box & forks**: \`@\` opens two-level references (\`@file:\`, \`@folder:\`, \`@chat:\`, \`@skill:\`, \`@mcp:\`, \`@app:\`, and SSH hosts; pick a type before searching, so \`@folder:\` lists folders only); \`/\` runs slash commands; \`#\` references skills/MCPs; paste or drop images/files; click **Fork from this reply** under replies (any reply on Codex/Pi, latest reply on others). Codex supports \`/goal <objective>\`, and Pi accepts \`/todex compact <instructions>\`.
 
 ## Right — workbench tabs
 
