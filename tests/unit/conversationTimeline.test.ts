@@ -132,15 +132,25 @@ describe('chat row order', () => {
     expect(sortChatEntries(rows)).toBe(rows);
   });
 
-  it('orders like the previous sort for any input', () => {
+  // Only rows that all carry a sequence, or all lack one, have one right order:
+  // mixed rows can compare in a circle, and engines then sort them differently.
+  it('orders like the previous sort for rows with one right order', () => {
     let seed = 7;
     const random = (limit: number) => { seed = (seed * 48271) % 2147483647; return seed % limit; };
     for (let round = 0; round < 200; round += 1) {
+      const sequenced = random(4) !== 0;
       const rows = Array.from({ length: 1 + random(12) }, (_, index) =>
-        row(`r${random(5)}-${index}`, random(4) === 0 ? undefined : random(6), random(4)));
+        row(`r${random(5)}-${index}`, sequenced ? random(6) : undefined, random(4)));
       expect(sortChatEntries(rows).map(item => item.id)).toEqual(previousOrder(rows).map(item => item.id));
     }
     expect(compareChatEntries(row('a', 1, 9), row('b', 2, 1))).toBeLessThan(0);
+  });
+
+  it('keeps the arrival order of mixed rows that compare in a circle', () => {
+    // a < b and b < c by time, but c < a by sequence.
+    const rows = [row('a', 2, 1), row('b', undefined, 2), row('c', 1, 3)];
+    expect(compareChatEntries(rows[2], rows[0])).toBeLessThan(0);
+    expect(sortChatEntries(rows)).toBe(rows);
   });
 
   it('treats the same row objects as the same list', () => {
