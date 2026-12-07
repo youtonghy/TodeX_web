@@ -4,6 +4,12 @@ import { boardUiAliases, boardUiDependencies } from './boardui.config.ts';
 
 const webRoot = import.meta.dirname;
 
+// Node 25+ has its own `localStorage`, undefined without a backing file, which
+// keeps jsdom's from being installed. Older Nodes may not know the flag.
+const webStorageOff = process.allowedNodeEnvironmentFlags.has('--experimental-webstorage')
+  ? ['--no-experimental-webstorage']
+  : [];
+
 export default defineConfig({
   define: {
     __TODEX_BUILD_VERSION__: JSON.stringify('DEV0.0.0'),
@@ -28,6 +34,7 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
+    execArgv: webStorageOff,
     include: ['tests/unit/**/*.test.ts'],
     setupFiles: ['tests/setup.ts'],
     clearMocks: true,
