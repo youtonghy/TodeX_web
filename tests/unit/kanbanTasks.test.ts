@@ -4,6 +4,7 @@ import {
   configureKanbanRouting,
   configureKanbanSync,
   attachKanbanTask,
+  detachKanbanConversation,
   kanbanBackendLocalTime,
   kanbanTimeZoneLabel,
   detachKanbanTask,
@@ -11,6 +12,7 @@ import {
   kanbanTasksForWorkspace,
   removeKanbanTask,
   renameKanbanTask,
+  replaceKanbanTaskConversationById,
   resetKanbanTasksForTests,
   setKanbanTaskStatus,
   kanbanTaskDraftText,
@@ -223,6 +225,17 @@ it('syncs every connected backend with only the tasks of its own workspaces', as
   expect(pushed.get('127.0.0.2')).toEqual(['Task on B']);
   configureKanbanSync('a', null);
   configureKanbanSync('b', null);
+});
+
+it('upgrades local draft ids across tasks and detaches discarded draft conversations', () => {
+  const first = addKanbanTask('w1', 'first')!;
+  const second = addKanbanTask('w1', 'second')!;
+  attachKanbanTask(first.id, 'conv-local-1');
+  attachKanbanTask(second.id, 'conv-local-2');
+  replaceKanbanTaskConversationById('conv-local-1', 'v2-uuid-1');
+  expect(getKanbanTasks().find((item) => item.id === first.id)?.conversationIds).toEqual(['v2-uuid-1']);
+  detachKanbanConversation('conv-local-2');
+  expect(getKanbanTasks().find((item) => item.id === second.id)?.conversationIds).toBeUndefined();
 });
 
 afterEach(() => {

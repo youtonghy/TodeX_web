@@ -118,3 +118,35 @@ it('waits planned tasks that can start a conversation and lists every schedule i
     ['conv:c-linked', 'linked', '2026-10-21T12:00:00.000Z'],
   ].sort((a, b) => Date.parse(a[2]) - Date.parse(b[2])));
 });
+
+it('keeps planned tasks holding unstarted local drafts in waiting and surfaces defaultProvider', () => {
+  const tasks = [
+    task('plain-task', { sortOrder: 0 }),
+    task('draft-task', { sortOrder: 1, conversationIds: ['c-draft'] }),
+    task('started-task', { sortOrder: 2, conversationIds: ['c-started'] }),
+    task('materialized-task', { sortOrder: 3, conversationIds: ['c-v2'] }),
+  ];
+  const conversations = [
+    conversation('c-draft', { provider: 'claude-code' }),
+    conversation('c-started', { provider: 'codex' }),
+    conversation('c-v2', { provider: 'codex', v2ConversationId: 'v2-1' }),
+  ];
+  const { waiting } = arrangeEntries({
+    tasks,
+    conversations,
+    taskInView: () => true,
+    conversationInView: (item) => !item.ephemeral,
+    zone: SHANGHAI,
+    defaultProvider: 'codex',
+    hasConversationHistory: (id) => id === 'c-started',
+  });
+  expect(waiting.map((entry) => ({
+    id: entry.id,
+    provider: entry.provider,
+    isDraft: Boolean(entry.isDraft),
+    convId: entry.conversation?.id,
+  }))).toEqual([
+    { id: 'task:plain-task', provider: 'codex', isDraft: false, convId: undefined },
+    { id: 'task:draft-task', provider: 'claude-code', isDraft: true, convId: 'c-draft' },
+  ]);
+});
