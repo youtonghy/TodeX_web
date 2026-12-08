@@ -1611,6 +1611,8 @@ export const ja: Messages = {
   'kanban.draftDue': '期限：{dueDate}',
   'kanban.draftStart': '開始日：{startDate}',
   'kanban.workspace': 'ワークスペース',
+  'kanban.searchWorkspace': 'ワークスペースを検索…',
+  'kanban.noMatchingWorkspace': '一致するワークスペースがありません',
   'kanban.descLabel': '説明',
   'kanban.openConversation': '会話を開く',
   'kanban.newConversation': '新しい会話',
