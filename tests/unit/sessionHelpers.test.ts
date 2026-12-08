@@ -32,6 +32,14 @@ it('leaves external links to the browser where the host has no browser tab', () 
   expect(workspaceLinkTarget('src/index.ts', '/repo')).toEqual({ kind: 'file', filePath: '/repo/src/index.ts' });
 });
 
+it('opens file:// links by their path, wherever the backend may read', () => {
+  expect(workspaceLinkTarget('file:///repo/src/a.ts#L12-L40', '/repo')).toEqual({ kind: 'file', filePath: '/repo/src/a.ts' });
+  expect(workspaceLinkTarget('file:///other/%E5%9B%BE%20%231.jpg', '/repo')).toEqual({ kind: 'file', filePath: '/other/图 #1.jpg' });
+  expect(workspaceLinkTarget('file:///C:/repo/a.ts', 'C:/repo')).toEqual({ kind: 'file', filePath: 'C:/repo/a.ts' });
+  expect(workspaceLinkTarget('file://server/share/a.ts', '/repo')).toBeNull();
+  expect(workspaceLinkTarget('file:///repo/%E5.ts', '/repo')).toBeNull();
+});
+
 it('labels a reasoning effort TodeX does not know by its own name', () => {
   expect(reasoningEffortLabel('ultra')).toBe(reasoningEffortLabel('highest'));
   expect(reasoningEffortLabel(' turbo ')).toBe('turbo');

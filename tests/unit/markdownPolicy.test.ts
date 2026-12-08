@@ -44,3 +44,14 @@ it('resolves reference links defined in another block', () => {
   const dom = render('See [the docs][1].\n\nMore text.\n\n[1]: https://example.com/docs');
   expect(dom.querySelector('a')?.getAttribute('href')).toBe('https://example.com/docs');
 });
+
+it('keeps file: links for the caller without navigating to them, and drops other schemes', () => {
+  const dom = render('[a](file:///repo/a.ts#L3) [b](javascript:alert(1)) ![c](file:///repo/c.png)');
+  const [file, script] = Array.from(dom.querySelectorAll('a'));
+  expect(file.getAttribute('href')).toBe('file:///repo/a.ts#L3');
+  expect(script.getAttribute('href')).toBe('');
+  expect(dom.querySelector('img')).toBeNull();
+  const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+  file.dispatchEvent(click);
+  expect(click.defaultPrevented).toBe(true);
+});
