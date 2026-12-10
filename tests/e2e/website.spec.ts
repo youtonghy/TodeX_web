@@ -81,14 +81,14 @@ test('offers Desktop packages per platform and a one-line Backend installer', as
   await expect(backend.getByText(installCommand)).toBeVisible();
   await expect(backend.getByRole('link', { name: /^下载 Backend/ })).toHaveCount(0);
   await expect(backend.getByRole('link', { name: '查看安装脚本' })).toHaveAttribute('href', 'https://github.com/youtonghy/TodeX_backend/blob/main/install.sh');
-  await page.getByRole('button', { name: 'Windows', exact: true }).click();
+  await page.getByRole('radio', { name: 'Windows', exact: true }).click();
   await expect(desktop.getByRole('link', { name: '下载 Desktop v2.0.0 windows ARM64', exact: true })).toHaveAttribute('href', 'https://github.com/youtonghy/TodeX_desktop/releases/download/v2.0.0/TodeX-v2.0.0-windows-arm64.exe');
   await expect(backend.getByText('Windows 请在 WSL 终端中运行此命令。')).toBeVisible();
   await expect(backend.getByRole('link', { name: '或下载原生 Windows 版本' })).toHaveAttribute('href', 'https://github.com/youtonghy/TodeX_backend/releases/latest');
-  await page.getByRole('button', { name: 'Linux', exact: true }).click();
+  await page.getByRole('radio', { name: 'Linux', exact: true }).click();
   await expect(desktop.getByRole('link', { name: '下载 Desktop v2.0.0 linux x64' })).toHaveAttribute('href', /TodeX-v2\.0\.0-linux-x86_64\.AppImage$/);
   await expect(backend.getByText('Windows 请在 WSL 终端中运行此命令。')).toHaveCount(0);
-  await page.getByRole('button', { name: 'macOS', exact: true }).click();
+  await page.getByRole('radio', { name: 'macOS', exact: true }).click();
   await expect(desktop.getByRole('link', { name: '下载 Desktop v2.0.0 macos ARM64' })).toHaveAttribute('href', /TodeX-v2\.0\.0-macos-arm64\.dmg$/);
   await expect(page.getByRole('link', { name: 'Native 仓库（需访问权限）' })).toHaveAttribute('href', 'https://github.com/youtonghy/TodeX_native');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
