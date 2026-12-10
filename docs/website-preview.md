@@ -3,11 +3,11 @@
 - 官网：`http://127.0.0.1:5174/`
 - 原面板：`http://127.0.0.1:5174/app`
 - 预览命令：`pnpm dev --port 5174 --strictPort`，仅监听本机。
-- 官网介绍根据 TodeX 各项目 README 整理；视觉参考航空模板的云空、胶囊导航、大标题与暖橙色按钮。
+- 官网介绍根据 TodeX 各项目 README 整理；页面完全由 BoardUI 组件、字阶与语义色 token 构建，强调色为品牌赭红。
 - Desktop 最新公开版本为 `v2.0.0`；Backend 为 `v2.0.1`，可切换至 `v2.0.0`。平台、架构、文件大小与下载地址均来自官方 GitHub Releases。
 - 移动 App 仅展示暂缓发布状态。
 - `/app` 独立加载原有面板。同一 origin 的既有浏览器数据保持可用；不同端口仍是不同 origin。
-- [官网图片、生成方式和完整提示词](website-assets.md)；本地资源为 `public/images/cloud-sky.jpg`。
+- [官网素材与内容来源](website-assets.md)。
 
 ## 验证
 

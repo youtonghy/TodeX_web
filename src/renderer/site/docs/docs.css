@@ -45,8 +45,12 @@
 .docs-open-app:hover { border-color: #c9d1c6; background: #f6f8f3; }
 .docs-nav-toggle { display: none !important; }
 
-/* The site language switcher is sized for the hero; compact it here. */
-.docs-header .language-select-trigger { height: 34px; }
+.docs-brand .brand-x { font-weight: 400; }
+.docs-brand .brand-period { color: #ce6345; }
+
+/* The shared language switcher, as a compact pill in the docs header. */
+.docs-header .language-select-trigger { height: 34px; border-radius: 100px; padding-inline: 13px 11px; font-size: 12px; }
+.docs-header .language-select-trigger > span { gap: 7px; }
 
 /* ---------- Layout ---------- */
 

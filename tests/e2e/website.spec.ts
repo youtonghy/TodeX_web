@@ -27,8 +27,9 @@ test.describe('live workbench demo', () => {
     await stubReleaseCatalog(page);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
-    await page.getByRole('img', { name: /TodeX 工作台实时演示/ }).scrollIntoViewIfNeeded();
-    const demo = page.frameLocator('.preview-stage iframe');
+    const preview = page.getByRole('img', { name: /TodeX 工作台实时演示/ });
+    await preview.scrollIntoViewIfNeeded();
+    const demo = preview.locator('iframe').contentFrame();
     // The workbench starts on its home page, on the desktop's demo fixtures (the plan limits).
     await expect(demo.getByRole('button', { name: '自定义布局' })).toBeVisible({ timeout: 15_000 });
     await expect(demo.getByRole('region', { name: '等待回复' }).getByText('等待授权')).toBeVisible();
