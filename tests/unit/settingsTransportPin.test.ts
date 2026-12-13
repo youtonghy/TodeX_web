@@ -13,6 +13,8 @@ vi.mock('../../src/renderer/session/devicePairing', () => ({ beginDevicePairing:
 let root: Root;
 let container: HTMLDivElement;
 beforeAll(() => {
+  // Appearance settings read the workbench tab direction from the store.
+  Object.assign(window, { todexWeb: { store: { get: vi.fn().mockResolvedValue(null), set: vi.fn().mockResolvedValue(undefined) } } });
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true, React });
   globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} };
   // jsdom has no element scrolling; settings pages scroll to their top.
