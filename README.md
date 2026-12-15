@@ -60,7 +60,7 @@ The home page shows what needs you right now: running conversations, conversatio
 
 Workspaces are grouped into folders in the sidebar, each with its conversations and their live status. In a conversation you follow the agent's streamed answer, expand each run's commands, file diffs and tool calls, and answer approval requests once or for the whole conversation. The header shows the agent, Git branch, worktree and the size of the change.
 
-The composer takes images and files, and has `@` (files, folders, other conversations, skills, MCP servers, SSH hosts, apps), `/` (the agent's slash commands) and `#` (skills and MCP servers) menus. Messages sent while the agent is busy wait in a queue, and conversations keep running after you close the tab, because the backend runs them.
+The composer takes images and files, and has `@` (files, folders, other conversations, skills, MCP servers, SSH hosts, apps), `/` (the agent's slash commands) and `#` (skills and MCP servers) menus. The microphone button turns speech into text in the draft through OpenAI, Gemini or DeepSeek (Settings → Voice input); browsers allow the microphone only over HTTPS or on localhost. Messages sent while the agent is busy wait in a queue, and conversations keep running after you close the tab, because the backend runs them.
 
 | Light | Dark |
 | :---: | :---: |
