@@ -89,6 +89,21 @@ function fakeBackend() {
       }
       return { wraps };
     }
+    if (type === 'history.keys.wrapsBatch') {
+      const items = payload.items as Array<{ conversationId: string; kids: string[] }>;
+      wrapsFetched.push(items.flatMap((item) => item.kids));
+      if (gate) await gate;
+      const wraps: Record<string, Record<string, unknown>> = {};
+      for (const item of items) {
+        const convWraps: Record<string, unknown> = {};
+        for (const kid of item.kids) {
+          const key = keys.get(kid);
+          if (key && devicePublicKey) convWraps[kid] = encodeHistoryWrappedKey(wrapHistoryKey(key, devicePublicKey));
+        }
+        wraps[item.conversationId] = convWraps;
+      }
+      return { wraps };
+    }
     throw new Error(`unexpected ${type}`);
   });
   return {
@@ -107,12 +122,12 @@ function fakeBackend() {
   };
 }
 
-async function mount(backend: ReturnType<typeof fakeBackend>, { supported = true, status = 'ready', onUnlocked = vi.fn(), autoGrantRecipients }: {
-  supported?: boolean; status?: string; onUnlocked?: (ids?: readonly string[]) => void; autoGrantRecipients?: (backendId: string) => ReadonlyMap<string, string>;
+async function mount(backend: ReturnType<typeof fakeBackend>, { supported = true, wrapsBatch = false, status = 'ready', onUnlocked = vi.fn(), autoGrantRecipients }: {
+  supported?: boolean; wrapsBatch?: boolean; status?: string; onUnlocked?: (ids?: readonly string[]) => void; autoGrantRecipients?: (backendId: string) => ReadonlyMap<string, string>;
 } = {}) {
   let api!: HistoryEncryptionSession;
   // One connected backend, b1, which is also the focused one.
-  const backends = { b1: { connected: true, supported } };
+  const backends = { b1: { connected: true, supported, wrapsBatch } };
   const sendCommand = (_backendId: string, message: { id: string; type: string; payload: Record<string, unknown> }, timeoutMs?: number) =>
     backend.sendCommand(message, timeoutMs);
   function Harness() {
@@ -445,4 +460,34 @@ it('a group grant for the roster key is fulfilled without asking', async () => {
   await act(async () => { await vi.waitFor(() => expect(keysListed(backend)).toBe(1)); });
   const fulfil = backend.sendCommand.mock.calls.find(([frame]) => frame.type === 'history.grant.fulfill');
   expect(fulfil?.[0].payload).toMatchObject({ rid: b64(historyRecipientId(peerKey)), grantId: 'grt_peer', complete: true });
+});
+
+it('batches encrypted manifest title wraps via history.keys.wrapsBatch when supported', async () => {
+  const backend = fakeBackend();
+  const api = await mount(backend, { wrapsBatch: true });
+  const k1 = backend.key();
+  const k2 = backend.key();
+  const k3 = backend.key();
+  const sealedTitle = (convId: string, key: HistorySegmentKey, title: string) => {
+    const sealed = sealHistoryContent(key, convId, HistoryContentStream.EventFull, 0, new TextEncoder().encode(title));
+    return {
+      schemaVersion: 2, id: convId, provider: 'codex', ownerId: 'o', workspace: '/w', status: 'idle',
+      createdAt: 'now', updatedAt: 'now', title: '',
+      titleEnc: { v: 1, kid: b64(key.kid), ct: b64(sealed) },
+    } as ConversationManifest;
+  };
+  const manifests = [
+    sealedTitle('c1', k1, 'First secret'),
+    sealedTitle('c2', k2, 'Second secret'),
+    sealedTitle('c3', k3, 'Third secret'),
+  ];
+  backend.sendCommand.mockClear();
+  await act(async () => { await api().decryptManifestTitles('b1', manifests); });
+  const types = backend.sendCommand.mock.calls.map(([frame]) => frame.type);
+  expect(types).toEqual(['history.keys.wrapsBatch']);
+  expect(api().withDecryptedTitles('b1', manifests).map((m) => m.title)).toEqual([
+    'First secret',
+    'Second secret',
+    'Third secret',
+  ]);
 });
