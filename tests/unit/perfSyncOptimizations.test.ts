@@ -410,6 +410,37 @@ describe('fileSources SWR cache & write invalidation', () => {
     await source.list('/r');
     expect(listRemoteEntries).toHaveBeenCalledTimes(3);
   });
+
+  it('prevents a late stale read from overwriting cache after force refresh or save', async () => {
+    for (const variant of ['force', 'save'] as const) {
+      let resolveOld!: (value: { name: string; path: string; mimeType: string; sizeBytes: number; text: string }) => void;
+      let reads = 0;
+      const readWorkspaceFile = vi.fn((path: string) => {
+        reads += 1;
+        if (reads === 1) {
+          return new Promise<{ name: string; path: string; mimeType: string; sizeBytes: number; text: string }>((resolve) => {
+            resolveOld = resolve;
+          });
+        }
+        return Promise.resolve({ name: 'a.txt', path, mimeType: 'text/plain', sizeBytes: 7, text: 'current' });
+      });
+      const saveWorkspaceFile = vi.fn(async () => ({ saved: true }));
+      const api = () => ({ readWorkspaceFile, saveWorkspaceFile } as unknown as V2ApiClient);
+      const source = workspaceFileSource(api, '/ws');
+
+      const oldPromise = source.read('/ws/a.txt');
+      if (variant === 'save') await source.save('/ws/a.txt', 'current', 'old');
+      const fresh = await source.read('/ws/a.txt', variant === 'force' ? { force: true } : undefined);
+      expect(fresh.text).toBe('current');
+
+      resolveOld({ name: 'a.txt', path: '/ws/a.txt', mimeType: 'text/plain', sizeBytes: 3, text: 'old' });
+      await oldPromise;
+
+      const next = await source.read('/ws/a.txt');
+      expect(next.text).toBe('current');
+      expect(readWorkspaceFile).toHaveBeenCalledTimes(2);
+    }
+  });
 });
 
 describe('gitReadCache SWR & dedupe', () => {
@@ -445,6 +476,35 @@ describe('gitReadCache SWR & dedupe', () => {
     invalidateGitReadCache(settings, '/repo');
     expect(getCachedGitStatus(settings, '/repo')).toBeNull();
     expect(getCachedGitOverview(settings, '/repo')).toBeNull();
+  });
+
+  it('starts a fresh read when a new subscriber arrives right after the last subscriber aborts', async () => {
+    const settings = { ...defaultSettings, serverUrl: 'http://127.0.0.1' };
+    const sample = {
+      repositoryPath: '/repo', initialized: true, branch: 'main',
+      worktreeKind: 'main' as const, changedFiles: 0, additions: 0, deletions: 0, statsTruncated: false,
+    };
+    let reads = 0;
+    const reader = vi.fn((signal: AbortSignal) => {
+      reads += 1;
+      return new Promise<typeof sample>((resolve, reject) => {
+        signal.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
+        queueMicrotask(() => {
+          if (!signal.aborted) resolve(sample);
+        });
+      });
+    });
+
+    const controller = new AbortController();
+    const first = fetchGitStatusDeduped(settings, '/repo', reader, controller.signal);
+    controller.abort();
+    const second = fetchGitStatusDeduped(settings, '/repo', reader);
+
+    const [r1, r2] = await Promise.allSettled([first, second]);
+    expect(r1.status).toBe('rejected');
+    expect(r2.status).toBe('fulfilled');
+    if (r2.status === 'fulfilled') expect(r2.value).toEqual(sample);
+    expect(reads).toBe(2);
   });
 });
 

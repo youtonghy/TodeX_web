@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { commandContextKey, findPromptCommand, piCommandCompatibility, routePiSlashCommand, type ProviderCommandCatalog } from '../../src/renderer/session/providerCommands';
+import { commandContextKey, findPromptCommand, parseCommandContextKey, piCommandCompatibility, routePiSlashCommand, type ProviderCommandCatalog } from '../../src/renderer/session/providerCommands';
+import { commandCatalogCacheKey } from '../../src/renderer/session/companionCatalogCache';
 
 const catalog: ProviderCommandCatalog = { contextKey: 'test', status: 'ready', commands:
   ['compact', 'memory', 'model', 'status', 'review', 'permissions', 'MixedCase'].map(name => ({ name, source: 'extension', description: '', invocation: 'prompt' })) };
@@ -26,6 +27,16 @@ describe('Pi command routing', () => {
     const keys = Object.keys(base).map(key => commandContextKey({ ...base, [key]: 'other' }));
     expect(new Set([commandContextKey(base), ...keys]).size).toBe(8);
     expect(commandContextKey({ ...base, commandEpoch: 10 })).not.toBe(commandContextKey(base));
+  });
+  it('round-trips commandEpoch through parseCommandContextKey so cache keys change with commandEpoch', () => {
+    const k1 = commandContextKey({ backend: 'b:http://127.0.0.1', workspace: '/ws', provider: 'pi', conversationId: 'c1', runtimeId: 'r1', runtimeStatus: 'ready', commandEpoch: 1 });
+    const k2 = commandContextKey({ backend: 'b:http://127.0.0.1', workspace: '/ws', provider: 'pi', conversationId: 'c1', runtimeId: 'r1', runtimeStatus: 'ready', commandEpoch: 2 });
+    const p1 = parseCommandContextKey(k1);
+    const p2 = parseCommandContextKey(k2);
+    expect(p1?.commandEpoch).toBe(1);
+    expect(p2?.commandEpoch).toBe(2);
+    expect(commandCatalogCacheKey('b', p1!.provider, p1!.workspace, p1!.conversationId || '', p1!.runtimeId || '', p1!.commandEpoch, 'http://127.0.0.1', 'sec'))
+      .not.toBe(commandCatalogCacheKey('b', p2!.provider, p2!.workspace, p2!.conversationId || '', p2!.runtimeId || '', p2!.commandEpoch, 'http://127.0.0.1', 'sec'));
   });
   it('only blocks known terminal entry points with verified package identity and version', () => {
     const cache = { name: 'cache', source: 'extension', description: '', invocation: 'prompt', packageName: 'pi-cache-graph', packageVersion: '1.0.2' };
