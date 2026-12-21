@@ -31,9 +31,12 @@ import {
 } from '../../src/renderer/session/fileSources';
 import {
   GIT_OVERVIEW_SWR_TTL_MS,
+  GIT_SCAN_SWR_TTL_MS,
   GIT_STATUS_SWR_TTL_MS,
+  fetchGitScanDeduped,
   fetchGitStatusDeduped,
   getCachedGitOverview,
+  getCachedGitScan,
   getCachedGitStatus,
   invalidateGitReadCache,
   setCachedGitOverview,
@@ -505,6 +508,26 @@ describe('gitReadCache SWR & dedupe', () => {
     expect(r2.status).toBe('fulfilled');
     if (r2.status === 'fulfilled') expect(r2.value).toEqual(sample);
     expect(reads).toBe(2);
+  });
+
+  it('dedupes concurrent git scan reads, serves within TTL, and invalidates together with status', async () => {
+    const settings = { ...defaultSettings, serverUrl: 'http://127.0.0.1' };
+    const sample = { repositories: [] };
+    let resolveRead!: (value: typeof sample) => void;
+    const reader = vi.fn(() => new Promise<typeof sample>((resolve) => { resolveRead = resolve; }));
+
+    const p1 = fetchGitScanDeduped(settings, '/repo', reader);
+    const p2 = fetchGitScanDeduped(settings, '/repo', reader);
+    expect(reader).toHaveBeenCalledTimes(1);
+    resolveRead(sample);
+    expect(await Promise.all([p1, p2])).toEqual([sample, sample]);
+
+    const cached = getCachedGitScan(settings, '/repo');
+    expect(cached?.fresh).toBe(true);
+    expect(getCachedGitScan(settings, '/repo', Date.now() + GIT_SCAN_SWR_TTL_MS + 1)?.fresh).toBe(false);
+
+    invalidateGitReadCache(settings, '/repo');
+    expect(getCachedGitScan(settings, '/repo')).toBeNull();
   });
 });
 
