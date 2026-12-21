@@ -41,6 +41,9 @@ import {
   invalidateGitReadCache,
   setCachedGitOverview,
 } from '../../src/renderer/session/gitReadCache';
+import { createTimelineStore } from '../../src/renderer/session/timelineStore';
+import { createConversationStores, visibleConversationTimeline } from '../../src/renderer/session/conversationStore';
+import type { TimelineEntry } from '../../src/renderer/session/helpers';
 import { HistoryTailCache, type HistoryCacheStore, type StoredHistoryWrap } from '../../src/renderer/session/historyCache';
 
 vi.mock('../../src/renderer/lib/storage', () => ({
@@ -582,5 +585,70 @@ describe('HistoryTailCache.wrapsBatchFetcher', () => {
     expect(backendFetch.mock.calls[1][0].items).toEqual([{ conversationId: 'c3', kids: ['k3'] }]);
     expect(second.c1.k1.ct).toBe('ct-k1');
     expect(second.c3.k3.ct).toBe('ct-k3');
+  });
+});
+
+describe('TimelineStore partitioned updates & incremental summaries', () => {
+  const row = (id: string, conversationId: string, kind: 'outgoing' | 'incoming', at: number, subtitle: string): TimelineEntry => ({
+    id,
+    conversationId,
+    workspaceId: 'w1',
+    kind,
+    title: kind,
+    subtitle,
+    raw: subtitle,
+    at,
+  });
+
+  it('isolates per-conversation updates, notifies only the affected partition, and keeps incremental summaries current', () => {
+    const store = createTimelineStore([
+      row('a1', 'ca', 'outgoing', 100, 'first prompt A'),
+      row('a2', 'ca', 'incoming', 200, 'reply A'),
+      row('b1', 'cb', 'outgoing', 150, 'first prompt B'),
+    ]);
+
+    const aListener = vi.fn();
+    const bListener = vi.fn();
+    const summaryListener = vi.fn();
+    const unsubA = store.subscribeConversation('ca', aListener);
+    const unsubB = store.subscribeConversation('cb', bListener);
+    const unsubSummary = store.subscribeSummaries(summaryListener);
+
+    const bBefore = store.forConversation('cb');
+    store.replaceConversation('ca', [
+      row('a3', 'ca', 'incoming', 300, 'newer reply A'),
+      ...store.forConversation('ca'),
+    ]);
+
+    expect(aListener).toHaveBeenCalledTimes(1);
+    expect(bListener).toHaveBeenCalledTimes(0);
+    expect(summaryListener).toHaveBeenCalledTimes(1);
+    expect(store.forConversation('cb')).toBe(bBefore);
+    expect(store.getSummary('ca')?.latestAt).toBe(300);
+    expect(store.getSummary('ca')?.latestIncomingAt).toBe(300);
+    expect(store.getSummary('ca')?.firstPrompt).toBe('first prompt A');
+    expect(store.getSummary('cb')?.firstPrompt).toBe('first prompt B');
+
+    store.removeConversations(new Set(['cb']));
+    expect(bListener).toHaveBeenCalledTimes(1);
+    expect(store.forConversation('cb')).toEqual([]);
+    expect(store.getSummary('cb')).toBeUndefined();
+
+    unsubA();
+    unsubB();
+    unsubSummary();
+  });
+
+  it('isolates per-conversation attachment projection from other conversations', () => {
+    const stores = createConversationStores();
+    stores.timeline.replaceConversation('ca', [row('e1', 'ca', 'outgoing', 100, 'hello')]);
+    stores.timeline.replaceConversation('cb', [row('e2', 'cb', 'outgoing', 100, 'world')]);
+
+    const aFirst = visibleConversationTimeline(stores, 'ca');
+    stores.sentAttachments.set([
+      { conversationId: 'cb', requestId: 'r1', eventId: 'e2', text: 'world', attachments: [] },
+    ]);
+    const aAfterBAttachment = visibleConversationTimeline(stores, 'ca');
+    expect(aAfterBAttachment).toBe(aFirst);
   });
 });
