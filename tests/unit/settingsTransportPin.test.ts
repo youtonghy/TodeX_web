@@ -4,6 +4,7 @@ import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { SettingsPanel } from '../../src/renderer/screens/SettingsPanel';
 import { beginDevicePairing } from '../../src/renderer/session/devicePairing';
+import { DEFAULT_SMART_WORK_MODE } from '../../src/renderer/session/smartWorkMode';
 import type { TodeXSession } from '../../src/renderer/session/useTodeXSession';
 
 vi.hoisted(() => {
@@ -39,7 +40,7 @@ function render(props: { repairPairing?: boolean } = {}) {
     historyEncryption: { ...history, forBackend: () => history },
     settingsForBackend(this: { settings: unknown }) { return this.settings; }, v2ProvidersByBackend: {},
     // The Smart work mode page reads the focused backend's agents.
-    v2Providers: [], providerModels: {}, capabilityCatalogs: {},
+    v2Providers: [], providerModels: {}, capabilityCatalogs: {}, smartWorkMode: DEFAULT_SMART_WORK_MODE,
   } as unknown as TodeXSession;
   container = document.createElement('div');
   document.body.append(container);

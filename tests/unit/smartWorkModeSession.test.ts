@@ -18,7 +18,7 @@ vi.mock('@todex/protocol/secureTransport', async importOriginal => ({
 }));
 vi.mock('@todex/protocol/connectionProbe', async importOriginal => ({
   ...await importOriginal<typeof import('@todex/protocol/connectionProbe')>(),
-  probeBackendConnection: vi.fn(async () => ({ ok: true, error: null, providers: [provider], version: null })),
+  probeBackendConnection: vi.fn(async () => ({ ok: true, error: null, providers: [agent === 'pi' ? piProvider : provider], version: null })),
 }));
 
 const provider = { id: 'claude-code', displayName: 'Claude Code', available: true, profiles: [], models: [], capabilities: {
@@ -30,6 +30,12 @@ const models = [
   { id: 'claude-fable-5-2', displayName: 'Fable 5.2', description: '', isDefault: false, supportedReasoningEfforts: ['low', 'medium', 'high'] },
   { id: 'claude-opus-5-5', displayName: 'Opus 5.5', description: '', isDefault: true, supportedReasoningEfforts: ['low', 'medium', 'high'] },
 ];
+const piProvider = { ...provider, id: 'pi', displayName: 'Pi', capabilities: { ...provider.capabilities,
+  permissionConfig: { modes: ['full-access'], defaultMode: 'full-access', supportsPlan: true } } };
+const piModels = [
+  { id: 'anthropic/planner', displayName: 'Planner', description: '', isDefault: true, supportedReasoningEfforts: ['low', 'high'] },
+  { id: 'anthropic/worker', displayName: 'Worker', description: '', isDefault: false, supportedReasoningEfforts: ['low', 'high'] },
+];
 const skill = (name: string) => ({ resourceId: `skill-${name}`, name, description: '', scope: 'user', source: 'shared-user', active: true, valid: true });
 const workspace = { id: 'w', name: 'Workspace', path: '/workspace', tenantId: 'local', model: '',
   approvalPolicy: 'on-request', sandboxMode: 'workspace-write', createdAt: 1, updatedAt: 1 };
@@ -39,6 +45,9 @@ const conversation = { id: 'c', workspaceId: 'w', title: 'Smart test', sessionId
 let storedConversation: Record<string, unknown> = conversation;
 let journal: object[] = [];
 let planSkill = 'planner';
+let agent: 'claude-code' | 'pi' = 'claude-code';
+let agentModels: object[] = [];
+let piStored: object = {};
 
 function event(sequence: number, type: string, payload: Record<string, unknown>) {
   return { schemaVersion: 2, eventId: `e${sequence}`, conversationId: 'c', sequence, time: '2026-11-14T00:00:00Z', type, payload };
@@ -79,13 +88,16 @@ beforeEach(() => {
   storedConversation = conversation;
   journal = [];
   planSkill = 'planner';
+  agent = 'claude-code';
+  agentModels = models;
+  piStored = {};
   TestSocket.instances = [];
   vi.stubGlobal('WebSocket', TestSocket);
   for (const kind of ['warning', 'danger', 'info', 'success'] as const) vi.spyOn(toast, kind).mockReturnValue(`toast-${kind}`);
   vi.mocked(loadJson).mockImplementation(async (key, fallback) => {
     if (key.endsWith('.smartWorkMode.v1')) {
       return { plan: { model: 'claude-fable-5-2', reasoningEffort: 'medium', skill: planSkill },
-        execute: { model: 'claude-opus-5-5', reasoningEffort: 'high' } } as never;
+        execute: { model: 'claude-opus-5-5', reasoningEffort: 'high' }, ...piStored } as never;
     }
     return ({
       [SETTINGS_STORAGE_KEY]: { ...defaultSettings, serverUrl: 'http://127.0.0.3' },
@@ -100,14 +112,15 @@ beforeEach(() => {
       const after = Number(url.searchParams.get('afterSequence') ?? 0);
       const events = journal.filter((item) => (item as { sequence: number }).sequence > after);
       result = { conversationId: 'c', events, nextSequence: journal.length + 1, hasMore: false };
-    } else if (url.pathname === '/v2/providers') result = { providers: [provider] };
-    else if (url.pathname === '/v2/conversations') result = { conversations: [{ schemaVersion: 2, id: 'c', provider: 'claude-code',
+    } else if (url.pathname === '/v2/providers') result = { providers: [agent === 'pi' ? piProvider : provider] };
+    else if (url.pathname === '/v2/conversations') result = { conversations: [{ schemaVersion: 2, id: 'c', provider: agent,
       ownerId: 'owner', workspace: '/workspace', workspaceId: 'w', title: 'Smart test', status: 'idle',
       lastSequence: journal.length, createdAt: '2026-11-14T00:00:00Z', updatedAt: '2026-11-14T00:00:00Z' }] };
     else if (url.pathname === '/v2/workspaces') result = { workspaces: [workspace] };
-    else if (url.pathname === '/v2/providers/models') result = { provider: 'claude-code', models };
-    else if (url.pathname === '/v2/catalog/skills') result = { provider: 'claude-code', skills: [skill('planner'), skill('reviewer')] };
-    else if (url.pathname === '/v2/catalog/mcp') result = { provider: 'claude-code', servers: [] };
+    else if (url.pathname === '/v2/providers/models') result = { provider: agent, models: agentModels };
+    else if (url.pathname === '/v2/catalog/skills') result = { provider: agent, skills: [skill('planner'), skill('reviewer')] };
+    else if (url.pathname === '/v2/providers/commands') result = { provider: agent, commands: [] };
+    else if (url.pathname === '/v2/catalog/mcp') result = { provider: agent, servers: [] };
     else if (url.pathname === '/health' || url.pathname === '/v2/version') result = { name: 'test', version: '1' };
     else return new Promise(() => {});
     return new Response(JSON.stringify(result), { status: 200 });
@@ -337,4 +350,50 @@ it('attaching the plan skill while executing plans that message and the ones aft
   expect(session.conversations.find((item) => item.id === 'c')?.smartPhase).toBe('plan');
   const next = await sendTurn(socket, 'more detail');
   expect(next.workMode).toBe('plan');
+});
+
+function usePi(models: object[], stored: object = {}) {
+  agent = 'pi';
+  agentModels = models;
+  piStored = stored;
+  storedConversation = { ...conversation, provider: 'pi', permissionMode: 'full-access' };
+}
+
+it('Pi plans with its own stages, executes with full access and goes back to Implement', async () => {
+  usePi(piModels, { pi: { plan: { model: 'anthropic/planner', reasoningEffort: 'high', skill: 'planner' },
+    execute: { model: 'anthropic/worker', reasoningEffort: 'low' } } });
+  const socket = await mount();
+  await act(async () => { await session.applyConversationWorkMode('c', 'smart'); });
+  const plan = await sendTurn(socket, 'plan it', (sequence, turnId) => [event(sequence, 'provider.event', {
+    turnId, provider: 'pi', providerMethod: 'plan_handoff', metadata: {
+      workMode: 'implement', model: 'anthropic/worker', reasoningEffort: 'low', permissionMode: 'full-access', applied: 'next_turn', reason: 'refused' } })]);
+  expect(plan).toMatchObject({
+    workMode: 'plan', model: 'anthropic/planner', reasoningEffort: 'high',
+    afterPlan: { model: 'anthropic/worker', reasoningEffort: 'low', permissionMode: 'full-access' },
+    skills: [{ resourceId: 'skill-planner', name: 'planner' }],
+  });
+  expect(record()).toMatchObject({ mode: 'smart', smartPhase: 'execute' });
+  const execute = await sendTurn(socket, 'go ahead');
+  expect(execute).toMatchObject({ workMode: 'implement', model: 'anthropic/worker', permissionMode: 'full-access' });
+  expect(execute.replan).toBeUndefined();
+  expect(record()).toMatchObject({ mode: 'implement' });
+});
+
+it('Pi without configured models plans and executes with its default model', async () => {
+  usePi(piModels);
+  const socket = await mount();
+  await act(async () => { await session.applyConversationWorkMode('c', 'smart'); });
+  const plan = await sendTurn(socket, 'plan it');
+  expect(plan).toMatchObject({ workMode: 'plan', model: 'anthropic/planner', afterPlan: { model: 'anthropic/planner', permissionMode: 'full-access' } });
+});
+
+it('a smart prompt is not sent while Pi has neither configured nor listed models', async () => {
+  usePi([]);
+  const socket = await mount();
+  await act(async () => { await session.applyConversationWorkMode('c', 'smart'); });
+  await act(async () => { session.setConversationChatDraft('c', 'plan it'); });
+  await act(async () => { session.submitChat('c'); await vi.advanceTimersByTimeAsync(10); });
+  expect(framesOf(socket, 'conversation.prompt')).toHaveLength(0);
+  expect(session.lastError).toContain('还没有读到 Pi 的模型');
+  expect(session.chatDrafts.c).toBe('plan it');
 });
