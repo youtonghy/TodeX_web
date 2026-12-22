@@ -74,7 +74,7 @@ The running plan and the agent's goal stay above the composer:
 
 ## Models, reasoning and work modes
 
-Search for a model, drag the reasoning effort, and pick the work mode: **Implement**, **Plan**, or **Smart** for Claude Code (plan with one model, then run the approved plan with an execution model on auto-approval).
+Search for a model, drag the reasoning effort, and pick the work mode: **Implement**, **Plan**, or **Smart** for Claude Code and Pi (plan with one model, then run the approved plan with an execution model: on auto-approval in Claude Code, with full access in Pi).
 
 | Model and reasoning effort | Work modes |
 | :---: | :---: |

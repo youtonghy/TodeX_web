@@ -100,9 +100,10 @@ See [Connect a backend](/docs/desktop/connect) and [Security & pairing](/docs/ba
 
 ## Smart work mode & plan review
 
-**Smart work mode** turns multi-model planning and execution into a single seamless Claude Code workflow:
+**Smart work mode** turns multi-model planning and execution into a single seamless workflow for Claude Code and Pi:
 
-- **Two-stage configuration (Settings → Smart work mode).** Pick a **Plan stage** model, reasoning effort, and optional **Plan skill** (such as \`plan-gate\`, attached automatically to plan prompts), plus an **Execute stage** model and reasoning effort that always runs under **Auto-approve**.
+- **Two-stage configuration (Settings → Smart work mode).** For each agent, pick a **Plan stage** model, reasoning effort, and optional **Plan skill** (such as \`plan-gate\`, attached automatically to plan prompts), plus an **Execute stage** model and reasoning effort. Claude Code always executes under **Auto-approve**; Pi has no approvals of its own and executes with **Full access**.
+- **TodeX guards Pi's plan stage.** Pi has no Plan mode of its own: while it plans, TodeX lets only read-only tools and commands through and blocks file changes, commands with side effects and subagents until you approve the plan. This is a tool gate, not an OS sandbox.
 - **Mid-turn plan handoff (\`plan_handoff\`).** Select **Smart** from the composer's work mode menu. While planning (**Smart · Planning**), Claude investigates read-only and submits a plan via \`ExitPlanMode\`. Approving the plan switches the running Claude process to the execute model and auto-approval mid-turn, records a quiet handoff notice, and continues coding (**Smart · Executing**).
 - **Re-entering planning (\`plan_reentered\`).** If Claude calls \`EnterPlanMode\` during execution — or you attach the configured plan skill to a follow-up prompt — the conversation shifts back to the planning model and hands off again once the new plan is approved.
 - **Dedicated Plan row & review card.** \`ExitPlanMode\` renders the full plan as its own Markdown **Plan** row in the timeline instead of hiding it inside tool arguments, and the composer shows a **Plan ready for approval** card (naming the execute model in Smart mode) with **Approve** or **Request changes** feedback.
@@ -286,7 +287,7 @@ With \`[api] enabled = true\` it also serves a key-authenticated REST + SSE API 
 | --- | --- | --- |
 | **Codex** | JSON-RPC app-server | \`start\`, \`turn\`, \`status\`, \`stop\`, \`attach\`, \`replay\`, \`interrupt\`, fork at any reply, \`/goal\`, \`provider_warning\` & \`auto_review\` |
 | **Claude Code** | stream-json | Live model catalog via \`initialize\`; Smart work mode (\`afterPlan\` / \`replan\`), plan review cards, background task stop, and built-in aliases |
-| **Pi** | Native RPC | Command & dynamic model discovery, interactive tool approval, \`/todex compact\`, and cross-turn \`@tintinweb/pi-tasks\` plan tracking |
+| **Pi** | Native RPC | Command & dynamic model discovery, Plan mode and Smart work mode (\`afterPlan\`), interactive tool approval, \`/todex compact\`, and cross-turn \`@tintinweb/pi-tasks\` plan tracking |
 | **Grok Build** | Resident ACP / managed CLI | Self-updatable CLI, tool approvals, and user questions |
 | **Antigravity** | Resident ACP (\`agy acp\`) | One resident process per conversation; native ACP approvals (using agy's Auto review when offered), TodeX MCP tools, and automatic cleanup of legacy hooks |
 | **DeepSeek Harness** | Resident ACP (\`dsh\`) | Patch-layer configuration, built-in and npm plugin bundles, and custom routing |
@@ -593,7 +594,7 @@ Provider accounts live under \`/v2/agent-providers/{agent}\` with \`GET .../expo
 | \`POST /v2/conversations\` | Create a conversation (or private conversation) |
 | \`GET /v2/conversations/{id}\` | Manifest and details |
 | \`GET /v2/conversations/{id}/events?afterSequence=&limit=\` | Paginated event journal; \`beforeSequence=N\` pages backwards |
-| \`POST /v2/conversations/{id}/prompt\` | Dispatch a turn — supports \`afterPlan\` and \`replan\` for Claude Smart work mode |
+| \`POST /v2/conversations/{id}/prompt\` | Dispatch a turn — supports \`afterPlan\` (Claude Code, Pi) and \`replan\` (Claude Code) for Smart work mode |
 | \`POST /v2/conversations/{id}/cancel\` | Cancel the running turn |
 | \`POST /v2/conversations/{id}/background-tasks/stop\` | Stop background tasks a session still waits on between turns |
 | \`POST /v2/conversations/{id}/permissions/{permissionId}\` | Resolve tool, \`user_input\`, \`plan\`, or host approvals |
@@ -869,11 +870,11 @@ Workspaces sit above conversations — or switch **Settings → Appearance → S
 
 ## Smart work mode & plan review
 
-Choose **Smart** in a Claude Code conversation's work mode menu to run the two-stage workflow configured in **Settings → Smart work mode**:
+Choose **Smart** in a Claude Code or Pi conversation's work mode menu to run the two-stage workflow configured in **Settings → Smart work mode**:
 
-1. **Plan stage (\`Smart · Planning\`)**: Claude investigates using the planning model, reasoning effort, and automatically attached plan skill.
-2. **Plan row & approval card**: \`ExitPlanMode\` renders the plan as its own Markdown **Plan** row in the timeline, paired with a **Plan ready for approval** composer card (showing the execute model in Smart mode) where you can **Approve** or send **Request changes** notes back to Claude.
-3. **Mid-turn handoff & replanning**: approving switches the live process to the execute model and **Auto-approve** (**Smart · Executing**) with a handoff notice; if Claude re-enters Plan mode later or you attach the plan skill, it switches back to the planning model automatically.
+1. **Plan stage (\`Smart · Planning\`)**: the agent investigates using the planning model, reasoning effort, and automatically attached plan skill.
+2. **Plan row & approval card**: \`ExitPlanMode\` renders the plan as its own Markdown **Plan** row in the timeline, paired with a **Plan ready for approval** composer card (showing the execute model in Smart mode) where you can **Approve** or send **Request changes** notes back to the agent.
+3. **Mid-turn handoff & replanning**: approving switches the live process to the execute model (**Auto-approve** in Claude Code, **Full access** in Pi; **Smart · Executing**) with a handoff notice; if Claude re-enters Plan mode later or you attach the plan skill, it switches back to the planning model automatically.
 
 :::demo smart
 
@@ -956,10 +957,10 @@ Settings use a grouped rail on the left. This page covers every major settings c
 
 ## Smart work mode
 
-**Settings → Smart work mode** configures Claude Code's two-stage workflow per device:
+**Settings → Smart work mode** configures the two-stage workflow of Claude Code and Pi separately, per device; pick the agent at the top:
 
 - **Plan stage**: pick the planning **Model**, reasoning effort, and optional **Plan skill** (such as symlinked \`plan-gate\`) automatically attached to planning turns.
-- **Execute stage**: pick the execution **Model** and reasoning effort; execution always runs under **Auto-approve** once you approve the plan.
+- **Execute stage**: pick the execution **Model** and reasoning effort; once you approve the plan, execution always runs under **Auto-approve** in Claude Code and with **Full access** in Pi.
 
 :::demo smart-settings
 
