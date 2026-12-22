@@ -4776,4 +4776,5 @@ export const ja: Messages = {
   'voice.limitReached': "上限の {seconds} 秒に達しました。文字起こし中です",
   // Desktop's settings page (platform/types.ts names it); web has none.
   'webAccess.title': 'Web アクセス',
+  'kindlePanel.title': 'Kindle パネル',
 };

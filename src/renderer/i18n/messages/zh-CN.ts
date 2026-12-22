@@ -4776,4 +4776,5 @@ export const zhCN = {
   'voice.limitReached': "已到 {seconds} 秒上限，正在转写",
   // Desktop's settings page (platform/types.ts names it); web has none.
   'webAccess.title': '网页访问',
+  'kindlePanel.title': 'Kindle 面板',
 } satisfies Record<string, string>;

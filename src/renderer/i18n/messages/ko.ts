@@ -4776,4 +4776,5 @@ export const ko: Messages = {
   'voice.limitReached': "{seconds}초 제한에 도달해 변환 중입니다",
   // Desktop's settings page (platform/types.ts names it); web has none.
   'webAccess.title': '웹 접근',
+  'kindlePanel.title': 'Kindle 패널',
 };

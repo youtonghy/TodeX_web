@@ -4777,4 +4777,5 @@ export const en: Messages = {
   'voice.limitReached': "Reached the {seconds}-second limit; transcribing",
   // Desktop's settings page (platform/types.ts names it); web has none.
   'webAccess.title': 'Web access',
+  'kindlePanel.title': 'Kindle panel',
 };
