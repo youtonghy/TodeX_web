@@ -4766,4 +4766,6 @@ export const ko: Messages = {
   'voice.micFailed': "녹음을 시작하지 못했습니다",
   'voice.recordingUnreadable': "녹음을 읽을 수 없습니다",
   'voice.limitReached': "{seconds}초 제한에 도달해 변환 중입니다",
+  // Desktop's settings page (platform/types.ts names it); web has none.
+  'webAccess.title': '웹 접근',
 };

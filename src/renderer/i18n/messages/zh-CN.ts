@@ -4766,4 +4766,6 @@ export const zhCN = {
   'voice.micFailed': "无法开始录音",
   'voice.recordingUnreadable': "无法读取这段录音",
   'voice.limitReached': "已到 {seconds} 秒上限，正在转写",
+  // Desktop's settings page (platform/types.ts names it); web has none.
+  'webAccess.title': '网页访问',
 } satisfies Record<string, string>;

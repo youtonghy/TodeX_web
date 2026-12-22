@@ -4767,4 +4767,6 @@ export const en: Messages = {
   'voice.micFailed': "Could not start recording",
   'voice.recordingUnreadable': "The recording could not be read",
   'voice.limitReached': "Reached the {seconds}-second limit; transcribing",
+  // Desktop's settings page (platform/types.ts names it); web has none.
+  'webAccess.title': 'Web access',
 };

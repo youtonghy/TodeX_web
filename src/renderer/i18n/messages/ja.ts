@@ -4766,4 +4766,6 @@ export const ja: Messages = {
   'voice.micFailed': "録音を開始できませんでした",
   'voice.recordingUnreadable': "録音を読み取れませんでした",
   'voice.limitReached': "上限の {seconds} 秒に達しました。文字起こし中です",
+  // Desktop's settings page (platform/types.ts names it); web has none.
+  'webAccess.title': 'Web アクセス',
 };
