@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { attachmentToken, composerTokensInText, expandTextCapsules, inferMimeType, liveComposerAttachments, type ComposerAttachmentDraft } from '../../src/renderer/session/helpers';
-import { createComposerImagePreview, inlineAttachmentContent, MAX_COMPOSER_IMAGE_BYTES } from '../../src/renderer/components/chat/ChatTimelineParts';
+import { createComposerImagePreview, inlineAttachmentContent, MAX_COMPOSER_IMAGE_BYTES, MAX_COMPOSER_TEXT_BYTES } from '../../src/renderer/components/chat/ChatTimelineParts';
+import { buildConversationMentionAttachment } from '../../src/renderer/components/chat/buildChatComposerProps';
 import { prepareSentAttachments } from '../../src/renderer/session/sentAttachments';
 import { uploadPromptFile } from '../../src/renderer/session/promptUploads';
 import { promptContentFromAttachments } from '@todex/protocol/conversationCommands';
@@ -148,5 +149,42 @@ describe('large and extra-format image previews', () => {
     expect(promptContentFromAttachments([{ ...largeImage, uploadedPath: '/tmp/todex/file/u1/image.png' }])).toEqual([
       { type: 'localImage', path: '/tmp/todex/file/u1/image.png' },
     ]);
+  });
+});
+
+describe('@chat conversation mention attachments', () => {
+  it('starts in uploading state, keeps preview text when small, and sends as a file once uploaded', async () => {
+    const markdown = '# Demo\n\n## Assistant\n\nFinal report.';
+    const { attachment: draft, blob } = buildConversationMentionAttachment('调用ida pro mcp来分析Co', markdown, [], '');
+    expect(draft).toMatchObject({
+      kind: 'file',
+      name: '调用ida pro mcp来分析Co.md',
+      mimeType: 'text/markdown',
+      sizeBytes: blob.size,
+      textContent: markdown,
+      uploadState: 'uploading',
+    });
+    expect(await blob.text()).toBe(markdown);
+    expect(promptContentFromAttachments([{ ...draft, uploadState: undefined, uploadedPath: '/tmp/todex/file/u1/调用ida pro mcp来分析Co.md' }])).toEqual([
+      { type: 'file', path: '/tmp/todex/file/u1/调用ida pro mcp来分析Co.md', name: '调用ida pro mcp来分析Co.md' },
+    ]);
+  });
+
+  it('omits inline textContent for transcripts larger than MAX_COMPOSER_TEXT_BYTES while preserving the full blob', async () => {
+    const markdown = `${'a'.repeat(MAX_COMPOSER_TEXT_BYTES)}\n## Final report\nComplete body`;
+    const { attachment: draft, blob } = buildConversationMentionAttachment('Long analysis', markdown, [], '');
+    expect(draft.uploadState).toBe('uploading');
+    expect(draft.textContent).toBeUndefined();
+    expect(draft.sizeBytes).toBe(blob.size);
+    expect(blob.size).toBeGreaterThan(MAX_COMPOSER_TEXT_BYTES);
+    expect(await blob.text()).toBe(markdown);
+    // Legacy backends without /v2/uploads refuse inlining an oversized transcript rather than truncating it.
+    expect(await inlineAttachmentContent(draft, blob)).toBeNull();
+  });
+
+  it('falls back to inline content on legacy backends when within MAX_COMPOSER_TEXT_BYTES', async () => {
+    const markdown = '# Short\n\nBody';
+    const { attachment: draft, blob } = buildConversationMentionAttachment('Short', markdown, [], '');
+    expect(await inlineAttachmentContent(draft, blob)).toEqual({ textContent: markdown });
   });
 });
