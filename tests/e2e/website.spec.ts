@@ -9,17 +9,16 @@ async function stubReleaseCatalog(page: import('@playwright/test').Page) {
   await page.route('**/api/releases', (route) => route.fulfill({ json: releasesFixture }));
 }
 
-test('keeps the public website independent of the workbench and opens /app', async ({ page }) => {
+test('keeps the public website free of /app workbench entries and explains Desktop Web access', async ({ page }) => {
   await stubReleaseCatalog(page);
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('让创造，在任何地方发生。');
+  await expect(page.locator('a[href^="/app"]')).toHaveCount(0);
+  const webAccessNotice = page.locator('#web-access');
+  await expect(webAccessNotice.getByText('不再提供公共 TodeX 网页端')).toBeVisible();
+  await expect(webAccessNotice.getByText(/内置在 TodeX Desktop/)).toBeVisible();
   expect(await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('todex.web.')))).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  await page.getByRole('link', { name: '打开网页版', exact: true }).click();
-  await expect(page).toHaveURL(/\/app$/);
-  await expectHome(page);
-  await page.reload();
-  await expectHome(page);
 });
 
 test.describe('live workbench demo', () => {
@@ -130,10 +129,23 @@ test('supports navigation at every viewport', async ({ page }) => {
   await expect(page.getByRole('heading', { name: '准备好，让创造发生。' })).toBeInViewport();
 });
 
-test('loads the workbench at nested /app URLs without treating similarly named pages as app routes', async ({ page }) => {
+test('shows the retired public web notice at /app and nested /app URLs without treating /application as /app', async ({ page }) => {
   await stubReleaseCatalog(page);
-  await page.goto('/app/conversation/example');
-  await expectHome(page);
+  for (const path of ['/app', '/app/conversation/example']) {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('公共 TodeX 网页端已停止提供');
+    await expect(page.getByText(/出于安全考虑，我们不再提供公共的 TodeX 网页端/)).toBeVisible();
+    await expect(page.getByRole('heading', { name: '如何使用 TodeX Desktop 内置网页访问' })).toBeVisible();
+    await expect(page.getByRole('link', { name: '下载 TodeX Desktop', exact: true })).toHaveAttribute('href', '/#downloads');
+    await expect(page.getByRole('link', { name: '查看网页访问文档', exact: true })).toHaveAttribute('href', '/docs/desktop/settings#网页访问');
+    expect(await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('todex.web.')))).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  }
+  await page.getByRole('link', { name: '查看网页访问文档', exact: true }).click();
+  await expect(page).toHaveURL(/\/docs\/desktop\/settings/);
+  await expect(page.getByRole('heading', { name: '网页访问', exact: true })).toBeVisible();
+  await expect(page.locator('header a[href="/app"]')).toHaveCount(0);
+
   await page.goto('/application');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('让创造，在任何地方发生。');
 });

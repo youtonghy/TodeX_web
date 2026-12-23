@@ -24,8 +24,11 @@ export const enDocs: DocsLocalePack = {
 TodeX is a **self-hostable multi-agent coding workbench**. One Rust backend —
 \`todex-agentd\` — orchestrates the coding agents you already use (Codex,
 Claude Code, Pi, Devin, OpenCode, Grok Build, Antigravity, DeepSeek Harness, omp, and any ACP-compatible agent)
-behind a single authenticated API. Desktop, web, and mobile clients connect
-to it over an encrypted channel.
+behind a single authenticated API. Desktop and mobile clients connect
+to it over an encrypted channel; for remote browser access on other devices,
+enable built-in [Web access](/docs/desktop/settings#web-access) right inside TodeX Desktop.
+
+> For security reasons, we no longer provide a public TodeX web client. Remote browser access is now built directly into TodeX Desktop so device keys never leave your computer.
 
 Nothing is proxied through TodeX infrastructure: the backend runs on your
 machine or your server, agents run under your own accounts and credentials,
@@ -34,8 +37,10 @@ and your code never leaves the workspace roots you authorize.
 ## The moving parts
 
 \`\`\`text
-TodeX Desktop (Electron)          TodeX Mobile (Swift)
-TodeX Web client ──────┐                 │
+Remote browser ──(local self-signed TLS + approval)──┐
+                                                     v
+TodeX Desktop (Electron · Web access)      TodeX Mobile (Swift)
+                       │                      │
                        │  REST /v2/*  +  WebSocket /v2/ws
                        │  Ed25519 device auth + X25519 / ML-KEM-768
                        v
@@ -50,8 +55,7 @@ TodeX Web client ──────┐                 │
 | Component | What it is |
 | --- | --- |
 | **Backend** | \`todex-agentd\`, the daemon that owns conversations, workspaces, provider drivers, backend groups, and security. |
-| **Desktop** | Electron + React 19 client with a customizable Home board, three-pane workbench, local IPC, and containers. |
-| **Web** | This site serves the same workbench over HTTP — nothing to install, direct or via self-hosted proxy. |
+| **Desktop** | Electron + React 19 client with a customizable Home board, three-pane workbench, local IPC, containers, and built-in [Web access](/docs/desktop/settings#web-access). |
 | **Mobile** | Native Swift + UIKit client for iPhone and iPad (in active development). |
 
 ## Highlights
@@ -59,7 +63,7 @@ TodeX Web client ──────┐                 │
 - **Agent-agnostic.** Conversations are decoupled from providers; swap agents per thread, run several side by side on the same workspace, or let agents invoke each other through \`todex_agents\`.
 - **Backend groups & end-to-end encrypted history.** Join a decentralized trust group once to reach every backend in it and receive history access automatically; conversation events are encrypted on disk with X-Wing so the backend holds no decryption keys.
 - **Smart work mode & plan review.** Configure a two-stage Claude Code workflow: investigate and draft with a planning model, review the plan inline, then hand off mid-turn to an execution model with auto-approval — and automatically re-enter planning when needed.
-- **Full workbench.** Customizable Home board, action-titled execution timelines with file chips, unified plan steps above the composer, Git diffs, embedded xterm.js terminal, Agent Browser (Chromium / Kitesurf), and Computer Use live views — identical on desktop and web.
+- **Full workbench.** Customizable Home board, action-titled execution timelines with file chips, unified plan steps above the composer, Git diffs, embedded xterm.js terminal, Agent Browser (Chromium / Kitesurf), and Computer Use live views — also reachable remotely via Desktop's built-in Web access.
 
 ## Where to go next
 
@@ -200,7 +204,7 @@ Quitting the TUI leaves the daemon running in the background.
 ## 3. Connect a client
 
 - **Desktop** — install a package from GitHub Releases. Use **Settings → Local backend** for one-click local IPC, or **Settings → Backend connections** with only the backend URL (default \`http://127.0.0.1:7345\`) to complete device verification.
-- **Web** — open \`/app\` on a hosted TodeX site, or the page served by your own deployment, and pair it the same way.
+- **Remote browser access** — for security reasons, we no longer offer a public web client. Turn on **Settings → Web access** inside TodeX Desktop to reach your workspace safely from phones, tablets, or other computers in a browser. See [Web access](/docs/desktop/settings#web-access).
 - **Multiple devices or backends** — open **Settings → Backend groups** to create a group and scan the **Invite QR code** on additional devices so existing devices approve them without touching the terminal. See [Connect a backend](/docs/desktop/connect).
 
 ## 4. Create a workspace and a conversation
@@ -718,7 +722,7 @@ External API history is still end-to-end encrypted on disk. Each key derives its
       title: 'Desktop overview',
       description: 'The Electron client — customizable Home board, three-pane workbench, local IPC, and containers.',
       body: body(`
-TodeX Desktop is a native client for \`todex-agentd\` built with Electron 44, React 19, Vite 7, Tailwind CSS v4, and the BoardUI design system. It shares \`@todex/protocol\` and the entire session layer with the web client, so the workbench is identical while adding native host integrations.
+TodeX Desktop is a native client for \`todex-agentd\` built with Electron 44, React 19, Vite 7, Tailwind CSS v4, and the BoardUI design system. It combines the full three-pane workbench with local backend deployment, Docker containers, built-in remote Web access, local encrypted history cache, and LAN beacon discovery.
 
 ## Home board & three panes
 
@@ -729,6 +733,7 @@ TodeX Desktop is a native client for \`todex-agentd\` built with Electron 44, Re
 
 ## Desktop-only extras
 
+- **[Web access](/docs/desktop/settings#web-access)**: built-in secure remote browser access over your local or private network (off by default; protected by a self-signed TLS certificate, access code, and on-device approval) so no public web host is needed.
 - **[Local backend](/docs/desktop/local-backend)**: one-click download, signature check, launch, and local IPC connection for this machine's \`todex-agentd\` (keeping IPC for data and the group link as a standby).
 - **[Containers](/docs/desktop/containers)**: run isolated backends in Docker with container workspaces, setup commands, idle auto-freeze, and scheduled cleanup.
 - **LAN beacon discovery (UDP 21047)**: automatically finds Backend group nodes on the local network when IP addresses change.
@@ -837,7 +842,7 @@ Open any point-to-point backend in Settings to check its fingerprint, **Re-pair*
       title: 'The workbench',
       description: 'Home board, sidebar, Smart work mode & plan review, action-titled timelines, workbench tabs, and shortcuts.',
       body: body(`
-The workbench is identical on desktop and web (web shortcut differences are noted). Watch the full scripted walkthrough first; each section below has its own automated demo you can pause or step through:
+The workbench layout is identical in TodeX Desktop and when accessed remotely through built-in [Web access](/docs/desktop/settings#web-access) (browser shortcut differences are noted below). Watch the full scripted walkthrough first; each section below has its own automated demo you can pause or step through:
 
 :::demo
 
@@ -857,7 +862,7 @@ Workspaces sit above conversations — or switch **Settings → Appearance → S
 - **Tags & folder status rings**: assign tags to workspaces or groups and toggle **Group by tags**; group folder icons carry the most urgent status ring among their workspaces (\`working > issue > unread\`).
 - **Standalone views & No workspace**: **No workspace** collects unattached conversations across backends; opening Home, Plan, Terminal, or Profile clears the workspace/conversation highlight behind them.
 - **Send options**: right-click or hold Send to open its wheel. The choice shows beside Send (click it to cancel), and pressing Send applies it.
-- **Private conversations (wheel, or \`⌘⇧P\` / \`⌥⇧P\` on web)**: the message starts a new RAM-only conversation in the same workspace with the current agent, model, and settings, with a private badge and notice. It cannot take attachments.
+- **Private conversations (wheel, or \`⌘⇧P\` / \`⌥⇧P\` in browser)**: the message starts a new RAM-only conversation in the same workspace with the current agent, model, and settings, with a private badge and notice. It cannot take attachments.
 
 :::demo offline-sidebar
 
@@ -914,15 +919,15 @@ Choose **Smart** in a Claude Code or Pi conversation's work mode menu to run the
 | \`⌘B\` / \`Ctrl B\` | Toggle left sidebar |
 | \`⌘⌥B\` / \`Ctrl Alt B\` | Toggle right workbench aside |
 | \`⇧⌘G\` / \`Ctrl Shift G\` | Git actions |
-| \`⌘N\` (\`⌥N\` on web) | New conversation |
-| \`⇧⌘N\` (\`⌥⇧N\` on web) | Add a workspace |
-| \`⇧⌘P\` (\`⌥⇧P\` on web) | Send the message as a private conversation |
+| \`⌘N\` (\`⌥N\` in browser) | New conversation |
+| \`⇧⌘N\` (\`⌥⇧N\` in browser) | Add a workspace |
+| \`⇧⌘P\` (\`⌥⇧P\` in browser) | Send the message as a private conversation |
 | \`⌘L\` / \`Ctrl L\` | Quick search across conversations and content |
 | \`⌘1…⌘9\` / \`Ctrl 1…9\` | Switch workbench tab |
 | \`⇧⌘K\` / \`Ctrl Shift K\` | Plan panel (Board / Calendar) |
-| \`⇧⌘T\` (\`⌥⇧T\` on web) | Terminal view (SSH hosts, keys, remote files, Local) |
+| \`⇧⌘T\` (\`⌥⇧T\` in browser) | Terminal view (SSH hosts, keys, remote files, Local) |
 
-> Browsers reserve \`⌘N\` / \`⇧⌘N\` / \`⇧⌘T\`, so the web client maps them to Option (\`⌥\`). Holding the modifier briefly reveals shortcut badges in the UI.
+> Browsers reserve \`⌘N\` / \`⇧⌘N\` / \`⇧⌘T\`, so when using Desktop's built-in Web access in a browser they map to Option (\`⌥\`). Holding the modifier briefly reveals shortcut badges in the UI.
 
 ## Terminal & shell integration
 
@@ -998,6 +1003,20 @@ Enable **Agent Desktop Tools** per backend (both run on the backend's computer a
 - **SSH connections**: toggle Agent access per host and for the **Local** host terminal, configure privacy filter categories (including aggressive rules and custom keys), and choose **SSH approval** granularity (**Per host** vs **Per command**).
 - **General → Storage**: run **TodeX history cleanup** and toggle **Cache recent conversations on this device** (desktop only; keeps up to 100 conversations / 300 newest events / 200 MB of raw ciphertext, never caching private conversations).
 - **Appearance & notifications**: switch **Sidebar layout** (**Split** vs **Unified**) and terminal **Shell integration**; system alerts surface question text or approval targets and withdraw automatically once answered.
+
+## Web access
+
+> For security reasons, we no longer provide a public TodeX web client. Remote browser access is now built directly into TodeX Desktop.
+
+**Settings → Web access** lets phones, tablets, and other computers on the same local or private network use TodeX Desktop in a browser. It is off by default and listens on no port until enabled:
+
+1. Turn on **Allow access from browsers**. Settings shows the URL (port \`7360\` by default, configurable), QR code, and access code.
+2. Open that address on the other device. Traffic is encrypted with a TLS certificate signed by this computer; browsers warn on first visit, and you can compare the certificate fingerprint displayed in Settings before continuing.
+3. Enter the access code. On a browser's first sign-in, this computer also asks you to compare a match code and click **Allow**.
+
+A sign-in lasts 7 days, after which an allowed browser needs only the access code. Removing a browser, turning Web access off, or quitting Desktop disconnects browsers immediately, and regenerating the access code signs everyone out. Web access works only while Desktop is running and only accepts private-network addresses.
+
+Device keys never leave your computer; a signed-in browser receives the history key only in memory to decrypt conversations and never stores it. Backend connections, the recovery key, backend groups, local backend, containers, updates, and Web access itself can only be changed on the desktop host, while other sensitive sections can be opened individually under **Settings browsers may change**.
 `),
     },
 
@@ -1093,7 +1112,7 @@ Todex Mobile (\`TodeX_native\`) is a native Swift + UIKit app for iPhone and iPa
 
 ## In the meantime
 
-The [web client](/docs/introduction/quick-start) is responsive for mobile and tablet browsers — open \`/app\` directly or scan a Backend group invite QR code to get started. See [Security & pairing](/docs/backend/security) for pairing details.
+For security reasons, we no longer offer a public web client. Turn on **[Settings → Web access](/docs/desktop/settings#web-access)** in TodeX Desktop, scan the QR code or open the address in your phone or tablet browser, and sign in with the access code to use the full responsive workbench remotely.
 `),
     },
   },

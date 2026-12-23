@@ -41,8 +41,8 @@ export function Hero() {
         {t('site.hero.description')}<br /><span className="text-body-2-regular text-text-tertiary">{t('site.hero.subtitle')}</span>
       </p>
       <div className="site-appear mt-8 flex flex-wrap items-center justify-center gap-3 [--appear-delay:150ms]">
-        <ButtonLink href="#downloads" leadingIcon={IconArrowDownLine} trailingIcon={IconArrowRightUpLine}>{t('site.hero.download')}</ButtonLink>
-        <ButtonLink href="/app" variant="secondary" trailingIcon={IconArrowRightLine}>{t('site.hero.openBrowser')}</ButtonLink>
+        <ButtonLink href="#downloads" leadingIcon={IconArrowDownLine}>{t('site.hero.download')}</ButtonLink>
+        <ButtonLink href="/docs" variant="secondary" trailingIcon={IconArrowRightLine}>{t('site.hero.docs')}</ButtonLink>
       </div>
       <div className="mt-14 mb-6 flex w-full flex-col items-center gap-3 text-caption-1-medium text-text-tertiary sm:mt-16 sm:flex-row sm:justify-between">
         <span className="inline-flex items-center gap-1.5"><IconGithubLine size={14} aria-hidden />{t('site.hero.footnote')}</span>

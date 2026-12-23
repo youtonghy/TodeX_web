@@ -25,6 +25,10 @@ export function PrivacyPromise() {
           <LinkButton href="/docs/backend/security" size="small" trailingIcon={IconArrowRightLine}>{t('site.privacy.guide')}</LinkButton>
         </div>
         <dl className="flex flex-col gap-5">
+          <Detail term={t('site.privacy.noPublicWeb.title')}>
+            {t('site.privacy.noPublicWeb.body')}{' '}
+            <LinkButton href={`/docs/desktop/settings#${t('site.webAccess.anchor')}`} size="small" trailingIcon={IconArrowRightLine} className="inline-flex whitespace-normal">{t('site.downloads.webAccessLink')}</LinkButton>
+          </Detail>
           <Detail term={t('site.privacy.mesh.title')}>{t('site.privacy.mesh.body')}</Detail>
           <Detail term={t('site.privacy.transport.title')}>{t('site.privacy.transport.body')}</Detail>
           <Detail term={t('site.privacy.source.title')}>

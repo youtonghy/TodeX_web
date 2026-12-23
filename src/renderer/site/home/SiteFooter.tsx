@@ -22,7 +22,7 @@ function FooterLink({ href, external = false, arrow = external, children }: { hr
   );
 }
 
-export function SiteFooter() {
+export function SiteFooter({ basePath = '' }: { basePath?: string }) {
   const t = useT();
   return (
     <footer className={cx(sectionWidth, 'pt-14')}>
@@ -33,10 +33,10 @@ export function SiteFooter() {
         </div>
         <div className="grid grid-cols-2 gap-x-10 gap-y-8 sm:grid-cols-3 sm:gap-x-16">
           <Column title="PRODUCT">
-            <FooterLink href="#possibilities">{t('site.nav.possibilities')}</FooterLink>
-            <FooterLink href="#privacy">{t('site.privacy.label')}</FooterLink>
-            <FooterLink href="#downloads">{t('site.footer.download')}</FooterLink>
-            <FooterLink href="/app">{t('site.footer.workbench')}</FooterLink>
+            <FooterLink href={`${basePath}#possibilities`}>{t('site.nav.possibilities')}</FooterLink>
+            <FooterLink href={`${basePath}#privacy`}>{t('site.privacy.label')}</FooterLink>
+            <FooterLink href={`${basePath}#downloads`}>{t('site.footer.download')}</FooterLink>
+            <FooterLink href={`${basePath}#web-access`}>{t('site.footer.webAccess')}</FooterLink>
           </Column>
           <Column title="RESOURCES">
             <FooterLink href={`${backendRepository}#quick-start`} external>{t('site.footer.quickstart')}</FooterLink>
@@ -46,7 +46,7 @@ export function SiteFooter() {
           <Column id="source" title="OPEN SOURCE">
             <FooterLink href={repository} external>Desktop</FooterLink>
             <FooterLink href={backendRepository} external>Backend</FooterLink>
-            <FooterLink href="https://github.com/youtonghy/TodeX_web" external>Web</FooterLink>
+            <FooterLink href="https://github.com/youtonghy/TodeX_web" external>Website</FooterLink>
             <FooterLink href="https://github.com/youtonghy/TodeX_protocol" external>Protocol</FooterLink>
           </Column>
         </div>

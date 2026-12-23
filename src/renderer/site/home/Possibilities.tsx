@@ -107,7 +107,7 @@ export function Possibilities() {
         <FeatureCard visual={<AgentsVisual />} number="01 / CONNECT" title={t('site.features.agents.title')} body={t('site.features.agents.body')}
           link={<LinkButton href={`${backendRepository}#key-features`} target="_blank" rel="noreferrer" size="small" trailingIcon={IconArrowRightUpLine}>{t('site.features.agents.link')}</LinkButton>} />
         <FeatureCard visual={<ToolsVisual />} number="02 / CREATE" title={t('site.features.tools.title')} body={t('site.features.tools.body')}
-          link={<LinkButton href="/app" size="small" trailingIcon={IconArrowRightUpLine}>{t('site.features.tools.link')}</LinkButton>} />
+          link={<LinkButton href="/docs/desktop/workbench" size="small" trailingIcon={IconArrowRightLine}>{t('site.features.tools.link')}</LinkButton>} />
         <FeatureCard visual={<PrivacyVisual />} number="03 / OWN" title={t('site.features.privacy.title')} body={t('site.features.privacy.body')}
           link={<LinkButton href="#privacy" size="small" trailingIcon={IconArrowDownLine}>{t('site.features.privacy.link')}</LinkButton>} />
       </div>

@@ -1,9 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { IconComponent } from '@/components/foundations/icons/icon-style';
-import { IconAppleFill, IconArrowDownLine, IconArrowRightLine, IconArrowRightUpLine, IconComputerLine, IconDownloadLine, IconServerLine, IconSmartphoneLine, IconTerminalBoxLine, IconWindowsFill } from '@/components/foundations/icons/icons';
+import { IconAppleFill, IconArrowDownLine, IconArrowRightLine, IconArrowRightUpLine, IconComputerLine, IconDownloadLine, IconServerLine, IconShieldCheckLine, IconSmartphoneLine, IconTerminalBoxLine, IconWindowsFill } from '@/components/foundations/icons/icons';
 import { Chip } from '@/components/base/badges/chip';
 import { StatusDot } from '@/components/base/badges/status-dot';
-import { Button, ButtonLink } from '@/components/base/buttons/button';
+import { Button } from '@/components/base/buttons/button';
 import { LinkButton } from '@/components/base/buttons/link-button';
 import { SegmentedControl, SegmentedControlItem } from '@/components/base/segmented-control/segmented-control';
 import { Select, SelectItem } from '@/components/base/select/select';
@@ -208,10 +208,19 @@ export function Downloads() {
         </div>
         <LinkButton href="https://github.com/youtonghy/TodeX_native" target="_blank" rel="noreferrer" variant="secondary" size="small" trailingIcon={IconArrowRightUpLine} className="shrink-0 self-start sm:self-center">{t('site.downloads.mobileRepo')}</LinkButton>
       </div>
-      <p className="mt-8 flex flex-wrap items-center justify-center gap-3 text-body-2-regular text-text-secondary">
-        {t('site.downloads.hasBackend')}
-        <ButtonLink href="/app" variant="ghost" size="small" trailingIcon={IconArrowRightUpLine}>{t('site.downloads.openWeb')}</ButtonLink>
-      </p>
+      <div id="web-access" className={cx(cardSurface, 'mt-4 flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between')}>
+        <div className="flex items-start gap-4">
+          <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-xl border border-border-button-default bg-background-secondary-default text-accent-600"><IconShieldCheckLine size={22} /></span>
+          <span className="flex flex-col items-start gap-1">
+            <span className="flex flex-wrap items-center gap-2">
+              <strong className="text-headline-semibold text-text-primary">{t('site.downloads.webNoticeTitle')}</strong>
+              <Chip variant="caption" color="orange">{t('site.downloads.webNoticeBadge')}</Chip>
+            </span>
+            <small className="text-body-2-regular text-text-secondary">{t('site.downloads.webNoticeBody')}</small>
+            <LinkButton href={`/docs/desktop/settings#${t('site.webAccess.anchor')}`} size="small" trailingIcon={IconArrowRightLine} className="mt-1">{t('site.downloads.webAccessLink')}</LinkButton>
+          </span>
+        </div>
+      </div>
     </section>
   );
 }

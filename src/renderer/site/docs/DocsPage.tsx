@@ -219,7 +219,7 @@ function DocsPageView() {
         <div className="docs-header-actions">
           <LanguageSwitcher />
           <a className="docs-header-link" href={repository} target="_blank" rel="noreferrer" aria-label="GitHub"><IconGithubLine size={17} /></a>
-          <a href="/app" className="docs-open-app">{t('site.nav.openApp')} <IconArrowRightUpLine size={13} /></a>
+          <a href="/#downloads" className="docs-open-app">{t('site.nav.download')} <IconArrowRightUpLine size={13} /></a>
           <IconAction icon={drawerOpen ? IconCloseLine : IconMenuLine} className="docs-nav-toggle"
             aria-label={drawerOpen ? t('site.nav.closeMenu') : t('site.nav.openMenu')} aria-expanded={drawerOpen} onClick={() => setDrawerOpen(!drawerOpen)} />
         </div>

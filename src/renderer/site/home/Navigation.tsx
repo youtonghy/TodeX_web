@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { IconArrowRightUpLine, IconCloseLine, IconGithubLine, IconMenuLine } from '@/components/foundations/icons/icons';
+import { IconArrowDownLine, IconArrowRightUpLine, IconCloseLine, IconGithubLine, IconMenuLine } from '@/components/foundations/icons/icons';
 import { ButtonLink } from '@/components/base/buttons/button';
 import { LinkButton } from '@/components/base/buttons/link-button';
 import { IconAction } from '@/components/ui/icon-action';
@@ -10,7 +10,7 @@ import { Brand, focusRing, repository, sitePopover } from './ui';
 
 const mobileRow = cx('flex h-11 items-center justify-between gap-3 rounded-lg px-3 text-body-medium text-text-primary transition-colors duration-150 hover:bg-background-primary-hover', focusRing);
 
-export function Navigation() {
+export function Navigation({ basePath = '' }: { basePath?: string }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
@@ -20,10 +20,10 @@ export function Navigation() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
   const links = [
-    { href: '#possibilities', label: t('site.nav.possibilities') },
-    { href: '#how-it-works', label: t('site.nav.how') },
+    { href: `${basePath}#possibilities`, label: t('site.nav.possibilities') },
+    { href: `${basePath}#how-it-works`, label: t('site.nav.how') },
     { href: '/docs', label: t('site.nav.docs') },
-    { href: '#downloads', label: t('site.nav.downloads') },
+    { href: `${basePath}#downloads`, label: t('site.nav.downloads') },
   ];
   return (
     <header className="relative z-20 mx-auto mt-4 w-full max-w-[1120px] px-3 sm:mt-6 sm:px-8">
@@ -34,7 +34,7 @@ export function Navigation() {
         </div>
         <div className="flex items-center gap-1.5">
           <LanguageSwitcher popoverClassName={sitePopover} valueClassName="max-sm:hidden" triggerClassName="max-sm:size-9 max-sm:justify-center max-sm:px-0 max-sm:[&>svg:last-child]:hidden" />
-          <ButtonLink href="/app" trailingIcon={IconArrowRightUpLine}>{t('site.nav.openApp')}</ButtonLink>
+          <ButtonLink href={`${basePath}#downloads`} leadingIcon={IconArrowDownLine}>{t('site.nav.download')}</ButtonLink>
           <IconAction icon={open ? IconCloseLine : IconMenuLine} className="md:hidden" aria-label={open ? t('site.nav.closeMenu') : t('site.nav.openMenu')} aria-expanded={open} aria-controls="mobile-navigation" onClick={() => setOpen(!open)} />
         </div>
       </nav>

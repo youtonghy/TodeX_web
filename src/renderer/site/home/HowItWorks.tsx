@@ -7,22 +7,31 @@ import { useT } from '../../i18n';
 import { CopyCommand } from './CopyCommand';
 import { backendRepository, cardSurface, Eyebrow, sectionLede, sectionTitle, sectionWidth } from './ui';
 
-/** Desktop and Web both reach the one backend; drawn with BoardUI tiles and hairlines. */
+/** Remote browsers reach Desktop's built-in web access; Desktop connects to the backend. */
 function ConnectionMap() {
   const t = useT();
-  const client = cx(cardSurface, 'flex h-11 flex-1 items-center justify-center gap-2 rounded-xl text-body-2-medium text-text-secondary');
+  const node = cx(cardSurface, 'flex items-center gap-3 rounded-xl p-3');
+  const iconTile = 'grid size-9 shrink-0 place-items-center rounded-lg bg-background-secondary-default text-foreground-icon-primary';
   return (
     <div role="group" aria-label={t('site.how.mapLabel')} className="mt-8 w-full max-w-72">
-      <div className="flex gap-3">
-        <span className={client}><IconComputerLine size={18} aria-hidden /> Desktop</span>
-        <span className={client}><IconGlobalLine size={18} aria-hidden /> Web</span>
+      <div className={node}>
+        <span className={iconTile}><IconGlobalLine size={20} aria-hidden /></span>
+        <span className="flex min-w-0 flex-col">
+          <span className="text-body-2-medium text-text-primary">{t('site.how.remoteBrowser')}</span>
+          <small className="text-caption-1-regular text-text-tertiary">{t('site.how.remoteBrowserSub')}</small>
+        </span>
       </div>
-      <div aria-hidden className="relative mx-auto h-7 w-1/2">
-        <span className="absolute inset-x-0 top-0 h-3.5 rounded-b-md border-x border-b border-border-button-hover" />
-        <span className="absolute bottom-0 left-1/2 h-3.5 w-px bg-border-button-hover" />
+      <div aria-hidden className="mx-auto h-4 w-px bg-border-button-hover" />
+      <div className={node}>
+        <span className={iconTile}><IconComputerLine size={20} aria-hidden /></span>
+        <span className="flex min-w-0 flex-col">
+          <span className="text-body-2-medium text-text-primary">TodeX Desktop</span>
+          <small className="text-caption-1-regular text-text-tertiary">{t('site.how.desktopSub')}</small>
+        </span>
       </div>
-      <div className={cx(cardSurface, 'flex items-center gap-3 rounded-xl p-3')}>
-        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-background-secondary-default text-foreground-icon-primary"><IconServerLine size={20} aria-hidden /></span>
+      <div aria-hidden className="mx-auto h-4 w-px bg-border-button-hover" />
+      <div className={node}>
+        <span className={iconTile}><IconServerLine size={20} aria-hidden /></span>
         <span className="flex min-w-0 flex-col">
           <span className="text-body-2-medium text-text-primary">{t('site.how.backend')}</span>
           <small className="text-caption-1-regular text-text-tertiary">{t('site.how.backendSub')}</small>
@@ -66,7 +75,7 @@ export function HowItWorks() {
             <span className="inline-flex items-center gap-1.5 text-caption-1-medium text-text-tertiary"><IconShieldCheckLine size={14} aria-hidden className="shrink-0" />{t('site.how.step2.note')}</span>
           </Step>
           <Step number="03" title={t('site.how.step3.title')} body={t('site.how.step3.body')}>
-            <LinkButton href="/app" size="small" trailingIcon={IconArrowRightLine}>{t('site.how.step3.link')}</LinkButton>
+            <LinkButton href="#downloads" size="small" trailingIcon={IconArrowRightLine}>{t('site.how.step3.link')}</LinkButton>
           </Step>
         </ol>
       </div>
