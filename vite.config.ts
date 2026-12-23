@@ -3,7 +3,6 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig, type Plugin } from 'vite';
 import { boardUiAliases, boardUiDependencies } from './boardui.config.ts';
-import { createBackendProxy, deploymentConfig, parseBackendList } from './server/backends.ts';
 import { createReleaseCatalogHandler } from './server/releases.ts';
 
 const webRoot = import.meta.dirname;
@@ -19,32 +18,11 @@ const releasesApi: Plugin = {
   },
 };
 
-// Mirrors the production server's managed mode: `TODEX_BACKENDS=… pnpm dev`
-// serves /api/config and proxies /backend/<id>/ (REST and WebSocket).
-const deploymentApi: Plugin = {
-  name: 'todex-deployment-api',
-  configureServer(server) {
-    const backends = parseBackendList(process.env.TODEX_BACKENDS);
-    const config = deploymentConfig(backends);
-    server.middlewares.use('/api/config', (_req, res) => {
-      res.setHeader('content-type', 'application/json');
-      res.setHeader('cache-control', 'no-store');
-      res.end(JSON.stringify(config));
-    });
-    if (!backends.length) return;
-    const proxy = createBackendProxy(backends);
-    server.middlewares.use((req, res, next) => proxy.handleRequest(req, res, next));
-    server.httpServer?.on('upgrade', (req, socket, head) => {
-      proxy.handleUpgrade(req, socket, head);
-    });
-  },
-};
-
 export default defineConfig({
   define: {
     __TODEX_BUILD_VERSION__: JSON.stringify(buildVersion),
   },
-  plugins: [react(), tailwindcss(), releasesApi, deploymentApi],
+  plugins: [react(), tailwindcss(), releasesApi],
   resolve: {
     dedupe: [...new Set(['react', 'react-dom', 'react-aria-components', ...boardUiDependencies])],
     alias: {

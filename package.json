@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "packageManager": "pnpm@11.24.0",
-  "description": "Public browser client for user-managed TodeX backends",
+  "description": "Official website, documentation, and interactive workbench demo for TodeX",
   "engines": {
     "node": ">=22"
   },

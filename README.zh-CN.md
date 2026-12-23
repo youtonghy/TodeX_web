@@ -9,21 +9,23 @@
 </p>
 
 <p align="center">
-  <strong>TodeX 官网，以及完整的浏览器版 TodeX 工作台：在任何电脑上，通过你自己的后端运行并跟进 Codex、Claude Code、Pi 等编程 Agent。</strong>
+  <strong>TodeX 官方网站、使用文档与交互式工作台演示站点。</strong>
 </p>
 
 <p align="center">
   <a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a>
 </p>
 
-![TodeX Web 工作台](docs/screenshots/home-zh.png)
+> **安全说明：** 出于安全考虑，我们已停止提供公共的 TodeX 网页端（`/app`）。网页远程访问能力现已直接内置在 [TodeX Desktop](https://github.com/youtonghy/TodeX_desktop)（**设置 › 网页访问**）中，采用本机自签名 TLS 证书、访问码与本机审批验证，设备密钥不会离开你的电脑。
 
-TodeX Web 在同一个站点上提供两样东西：
+![TodeX 官网](docs/screenshots/site-zh.png)
 
-- **官网**（`/`）：介绍 TodeX、可实时操作的工作台演示、使用文档，以及桌面端安装包和后端安装脚本的下载。
-- **工作台**（`/app`）：与 [TodeX 桌面端](https://github.com/youtonghy/TodeX_desktop) 相同的工作区，在浏览器里使用。它连接你自己的 TodeX 后端（`todex-agentd`），由后端在所在机器上运行各个 Agent CLI。
+本仓库提供以下内容：
 
-支持浅色与深色主题，界面语言有 English、简体中文、日本語、한국어，并可用 Docker 自行部署。
+- **官网**（`/`）：产品介绍、内嵌的实时工作台演示、隐私承诺，以及桌面端安装包和后端安装脚本下载。
+- **使用文档**（`/docs`）：支持 English、简体中文、日本語、한국어 四语文档与可交互演示场景。
+- **交互演示**（`/demo`）：供官网与文档内嵌的无后端工作台自动演示。
+- **公共网页端下线说明**（`/app`）：向旧链接访问者说明安全变更，并引导使用 TodeX Desktop 内置网页访问。
 
 ## 目录
 
@@ -145,7 +147,7 @@ TodeX Web 在同一个站点上提供两样东西：
 
 ## 部署
 
-官方镜像为 `ghcr.io/youtonghy/todex_web`（`linux/amd64` 和 `linux/arm64`，标签为各发行版本和 `latest`）。容器监听 `4173` 端口，以非特权用户、只读文件系统运行，健康检查地址为 `/healthz`，没有用户数据库。
+官方镜像为 `ghcr.io/youtonghy/todex_web`（`linux/amd64` 和 `linux/arm64`，标签为各发行版本和 `latest`）。容器监听 `4173` 端口，以非特权用户、只读文件系统运行，健康检查地址为 `/healthz`，没有用户数据库，也不再提供后端代理。
 
 ```bash
 docker run -d --name todex-web --restart unless-stopped --read-only \
@@ -155,26 +157,22 @@ docker run -d --name todex-web --restart unless-stopped --read-only \
 或使用仓库自带的 [`compose.yaml`](compose.yaml)：
 
 ```bash
-cp .env.example .env   # 设置 TODEX_BACKENDS，可选设置 PORT
+cp .env.example .env   # 可选设置 PORT
 docker compose pull
 docker compose up -d
 ```
 
 用 `TODEX_WEB_TAG=1.2.3` 固定版本；升级执行 `docker compose pull && docker compose up -d`。
 
-**固定后端的自主部署。** 把 `TODEX_BACKENDS` 设为逗号分隔的 `名称=URL` 列表，例如 `Home=http://192.168.1.20:7345,Office=https://office.lan:7345`。此时浏览器只与本站通信，所有请求（包括配对）都由服务器转发给这些后端，后端地址不会暴露给浏览器；工作台只显示这些后端，`/` 会跳转到 `/app`。每个浏览器仍需在每个后端上通过设备验证，且这些后端必须开启传输加密。详见 [自主部署](docs/self-hosting.md)。
-
-不设置 `TODEX_BACKENDS` 时，每个浏览器直接连接自己的后端。请在前面放一个反向代理（Caddy、nginx、Traefik）负责 TLS 和 WebSocket 升级；HTTPS 页面要求后端使用 HTTPS/WSS，且每个后端都要在 `security.cors_origins`（或 `TODEX_AGENTD_CORS_ORIGINS`）中允许本站的源。
-
-`GITHUB_TOKEN` 可选，只用于提高下载列表所用 GitHub API 的速率上限；服务器从 GitHub Releases 获取版本信息并缓存 10 分钟。
+`GITHUB_TOKEN` 可选，只用于提高下载列表（`GET /api/releases`）所用 GitHub API 的速率上限；服务器从 GitHub Releases 获取版本信息并缓存 10 分钟。
 
 ## 开发
 
-需要 Node.js 22+、pnpm 11，并在本目录旁检出 [TodeX_protocol](https://github.com/youtonghy/TodeX_protocol) 和 TodeX_boardui。工作台与公开站点使用的授权组件库 BoardUI 不在本仓库中：它的源码连同 TodeX 的修改放在私有仓库 `youtonghy/TodeX_boardui`，由 `boardui.config.ts` 和 `tsconfig.web.json` 把 `@/components/{base,application,foundations}/…`、`@/utils/…`、`@/hooks/…` 导入解析到 `../TodeX_boardui/src`。CI 通过能读取该仓库的 fine-grained personal access token（secret `BOARDUI_REPO_TOKEN`）检出它。
+需要 Node.js 22+、pnpm 11，并在本目录旁检出 [TodeX_protocol](https://github.com/youtonghy/TodeX_protocol) 和 TodeX_boardui。演示工作台与公开站点使用的授权组件库 BoardUI 不在本仓库中：它的源码连同 TodeX 的修改放在私有仓库 `youtonghy/TodeX_boardui`，由 `boardui.config.ts` 和 `tsconfig.web.json` 把 `@/components/{base,application,foundations}/…`、`@/utils/…`、`@/hooks/…` 导入解析到 `../TodeX_boardui/src`。CI 通过能读取该仓库的 fine-grained personal access token（secret `BOARDUI_REPO_TOKEN`）检出它。
 
 ```bash
 pnpm install
-pnpm dev     # 官网 http://127.0.0.1:5173，工作台 /app，演示 /demo
+pnpm dev     # 官网 http://127.0.0.1:5173，文档 /docs，演示 /demo
 pnpm lint
 pnpm typecheck
 pnpm test
@@ -183,7 +181,7 @@ TODEX_BUILD_VERSION=1.2.3 pnpm build
 HOST=0.0.0.0 PORT=4173 pnpm start
 ```
 
-自行构建 Docker 镜像和发布流程见 [docs/self-hosting.md](docs/self-hosting.md) 与 [`compose.build.yaml`](compose.build.yaml)。官网素材见 [docs/website-assets.md](docs/website-assets.md)，应用图标见 [docs/app-icons.md](docs/app-icons.md)。
+自行构建 Docker 镜像见 [`compose.build.yaml`](compose.build.yaml)。官网素材见 [docs/website-assets.md](docs/website-assets.md)，应用图标见 [docs/app-icons.md](docs/app-icons.md)。
 
 ## 相关仓库
 

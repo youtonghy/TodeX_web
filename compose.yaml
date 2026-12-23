@@ -1,5 +1,4 @@
-# Runs the published TodeX Web image. Copy .env.example to .env to set
-# TODEX_BACKENDS (the backends this deployment serves) and PORT.
+# Runs the published TodeX Website image. Copy .env.example to .env to customize PORT.
 #
 #   docker compose pull && docker compose up -d
 #
@@ -16,9 +15,5 @@ services:
     environment:
       HOST: 0.0.0.0
       PORT: "4173"
-      # Backends this deployment serves, e.g. "Home=http://192.168.1.20:7345,Office=https://office.lan:7345".
-      # Browsers reach them only through this server; each device still pairs
-      # with each backend. Empty keeps the public site with user-added backends.
-      TODEX_BACKENDS: ${TODEX_BACKENDS:-}
       # Optional: raise the GitHub API rate limit for GET /api/releases.
       # GITHUB_TOKEN: ""

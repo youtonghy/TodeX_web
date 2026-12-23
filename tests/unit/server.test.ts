@@ -72,16 +72,16 @@ describe('Node static server', () => {
     });
   });
 
-  it('allows WebAssembly compilation and narrows images in a managed deployment', async () => {
+  it('allows WebAssembly compilation and enforces strict same-origin CSP', async () => {
     await withServer(async (origin) => {
       const csp = (await fetch(`${origin}/app`)).headers.get('content-security-policy');
       expect(csp).toContain("script-src 'self' 'wasm-unsafe-eval'");
-      expect(csp).toContain("img-src 'self' data: blob: http: https:");
-    });
-    await withServer(async (origin) => {
-      const csp = (await fetch(`${origin}/app`)).headers.get('content-security-policy');
       expect(csp).toContain("img-src 'self' data: blob:;");
-    }, { backends: [{ id: 'home', name: 'Home', target: new URL('http://127.0.0.1:9') }] });
+      expect(csp).toContain("connect-src 'self';");
+
+      const config = await fetch(`${origin}/api/config`);
+      expect(config.status).toBe(404);
+    });
   });
 
   it('answers 404 for missing build assets and caches only hashed assets forever', async () => {

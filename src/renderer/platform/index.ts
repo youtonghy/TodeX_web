@@ -3,22 +3,12 @@
 // used: the demo swaps its store and theme after installing it.
 import { clearHistoryKeyStore } from '../lib/historyKeyStore';
 import { clearWebStorage, insecureBackendReason } from '../lib/webPlatform';
-import { managedBackendProfiles } from '../lib/webDeployment';
-import type { Platform, PlatformDeployment } from './types';
+import type { Platform } from './types';
 
 export type * from './types';
 
 const bridge = () => window.todexWeb;
 const NO_CONTAINERS: ReadonlySet<string> = new Set();
-
-function deployment(): PlatformDeployment | undefined {
-  const pinned = bridge()?.deployment;
-  if (!pinned) return undefined;
-  return {
-    backends: pinned.backends,
-    profiles: (stored, template) => managedBackendProfiles(pinned, stored, template),
-  };
-}
 
 export const platform: Platform = {
   kind: 'web',
@@ -51,7 +41,7 @@ export const platform: Platform = {
     onUpdated: (listener) => bridge().theme.onUpdated(listener),
   },
   backendUrlProblem: (serverUrl) => insecureBackendReason(serverUrl),
-  get deployment() { return deployment(); },
+  deployment: undefined,
   clearLocalData: async () => {
     clearWebStorage();
     // History keys and sealed device keys live in IndexedDB.

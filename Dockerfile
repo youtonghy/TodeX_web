@@ -8,10 +8,9 @@
 #   docker buildx build --build-context todexprotocol=/path/to/TodeX_protocol \
 #     --build-context todexboardui=/path/to/TodeX_boardui -t todex-web .
 #
-# Self-hosting needs no build: run the published image with the backends it
-# should serve (see docs/self-hosting.md):
+# Run the published official website image:
 #
-#   docker run -p 4173:4173 -e TODEX_BACKENDS="Home=http://192.168.1.20:7345" ghcr.io/youtonghy/todex_web
+#   docker run -p 4173:4173 ghcr.io/youtonghy/todex_web
 
 # Everything up to the runtime stage produces platform-independent JavaScript
 # (no native modules ship), so it runs on the build host; only the runtime
@@ -50,17 +49,13 @@ RUN --mount=type=cache,id=todex-web-pnpm,target=/pnpm/store \
 
 FROM node:22-alpine AS runtime
 ARG TODEX_BUILD_VERSION=DEV0.0.0
-LABEL org.opencontainers.image.title="TodeX Web" \
-      org.opencontainers.image.description="Browser client for user-managed TodeX backends" \
+LABEL org.opencontainers.image.title="TodeX Website" \
+      org.opencontainers.image.description="Official website, documentation, and interactive workbench demo for TodeX" \
       org.opencontainers.image.licenses="See LICENSE" \
       org.opencontainers.image.version=$TODEX_BUILD_VERSION
-# TODEX_BACKENDS: comma-separated `Name=URL` entries. When set, the workbench
-# lists exactly these backends and reaches them through this server's
-# /backend/<id>/ proxy; every browser still pairs with each backend.
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \
-    PORT=4173 \
-    TODEX_BACKENDS=""
+    PORT=4173
 WORKDIR /app
 COPY --from=prod-deps --chown=root:root /build/TodeX_web/node_modules ./node_modules
 COPY --from=build --chown=root:root /build/TodeX_web/dist-server ./dist-server

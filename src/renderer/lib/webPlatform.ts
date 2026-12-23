@@ -1,4 +1,4 @@
-import type { TodeXWebApi, WebDeployment } from '../../preload/index';
+import type { TodeXWebApi } from '../../preload/index';
 import { isLoopbackHostname } from '@todex/protocol/loopback';
 import { t } from '../i18n';
 
@@ -49,7 +49,7 @@ export function insecureBackendReason(serverUrl: string, pageProtocol = window.l
   return null;
 }
 
-export function installWebPlatformBridge(deployment?: WebDeployment | null): void {
+export function installWebPlatformBridge(): void {
   if (window.todexWeb) {
     return;
   }
@@ -72,7 +72,6 @@ export function installWebPlatformBridge(deployment?: WebDeployment | null): voi
       windowChrome: 'native' as const,
     },
     theme: browserTheme(),
-    ...(deployment?.managed ? { deployment } : {}),
   };
 
   window.todexWeb = api;

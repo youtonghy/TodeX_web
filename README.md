@@ -9,21 +9,23 @@
 </p>
 
 <p align="center">
-  <strong>The TodeX website and the full TodeX workbench in your browser: run and follow Codex, Claude Code, Pi and other coding agents on your own backends, from any computer.</strong>
+  <strong>Official TodeX website, documentation, and interactive workbench demo.</strong>
 </p>
 
 <p align="center">
   <a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a>
 </p>
 
-![TodeX Web workbench](docs/screenshots/home-en.png)
+> **Security notice:** We no longer provide a public TodeX web client (`/app`). Remote browser access is now built directly into [TodeX Desktop](https://github.com/youtonghy/TodeX_desktop) (**Settings › Web access**), using a local self-signed TLS certificate, access code, and host approval so device keys never leave your computer.
 
-TodeX Web serves two things from one site:
+![TodeX website](docs/screenshots/site-en.png)
 
-- **The website** at `/`: what TodeX does, a live demo of the workbench, documentation, and downloads of the desktop app and the backend installer.
-- **The workbench** at `/app`: the same workspace as [TodeX Desktop](https://github.com/youtonghy/TodeX_desktop), in a browser. It connects to your own TodeX backends (`todex-agentd`), which run the agent CLIs on their machines.
+This repository serves:
 
-It works in light and dark themes, in English, 简体中文, 日本語 and 한국어, and you can self-host it with Docker.
+- **The official website** at `/`: product overview, embedded live workbench demo, privacy promise, and downloads for TodeX Desktop and Backend.
+- **Documentation** at `/docs`: localized guides (`en`, `zh-CN`, `ja`, `ko`) with interactive workbench demos.
+- **Demo workbench** at `/demo`: backend-free scripted previews embedded by the landing page and docs.
+- **Retired web client notice** at `/app`: explains why the public web client was discontinued and how to enable built-in Web access in TodeX Desktop.
 
 ## Contents
 
@@ -145,7 +147,7 @@ Token usage per agent and model, cache hit rate, an activity heatmap and active 
 
 ## Deploy
 
-The published image is `ghcr.io/youtonghy/todex_web` (`linux/amd64` and `linux/arm64`, tagged with each release and `latest`). It listens on port `4173`, runs as an unprivileged user with a read-only filesystem, and has a health check at `/healthz`. There is no user database.
+The published image is `ghcr.io/youtonghy/todex_web` (`linux/amd64` and `linux/arm64`, tagged with each release and `latest`). It listens on port `4173`, runs as an unprivileged user with a read-only filesystem, and has a health check at `/healthz`. There is no user database or backend proxy.
 
 ```bash
 docker run -d --name todex-web --restart unless-stopped --read-only \
@@ -155,28 +157,24 @@ docker run -d --name todex-web --restart unless-stopped --read-only \
 Or with the bundled [`compose.yaml`](compose.yaml):
 
 ```bash
-cp .env.example .env   # set TODEX_BACKENDS and, optionally, PORT
+cp .env.example .env   # optionally set PORT
 docker compose pull
 docker compose up -d
 ```
 
 Pin a version with `TODEX_WEB_TAG=1.2.3`; upgrade with `docker compose pull && docker compose up -d`.
 
-**Self-hosting with fixed backends.** Set `TODEX_BACKENDS` to comma-separated `Name=URL` entries, for example `Home=http://192.168.1.20:7345,Office=https://office.lan:7345`. The browser then talks only to this site, which forwards everything (pairing included) to the configured backends without ever revealing their addresses; the workbench shows exactly those backends, and `/` redirects to `/app`. Every browser still has to pass device verification on each backend, and the backends must have transport encryption on. See [self-hosting](docs/self-hosting.md).
-
-Without `TODEX_BACKENDS`, each browser connects to its own backends directly. Put a reverse proxy (Caddy, nginx, Traefik) in front for TLS and WebSocket upgrades; an HTTPS page needs HTTPS/WSS backends, and each backend must allow the site's origin in `security.cors_origins` (or `TODEX_AGENTD_CORS_ORIGINS`).
-
-`GITHUB_TOKEN` is optional and only raises the GitHub API rate limit for the downloads list, which the server fetches from GitHub Releases and caches for 10 minutes.
+`GITHUB_TOKEN` is optional and only raises the GitHub API rate limit for the downloads list (`GET /api/releases`), which the server fetches from GitHub Releases and caches for 10 minutes.
 
 ## Development
 
-Requirements: Node.js 22+, pnpm 11, and [TodeX_protocol](https://github.com/youtonghy/TodeX_protocol) and TodeX_boardui checkouts next to this directory. BoardUI, the licensed component library behind the workbench and the public site, is not part of this repository: its source, with the TodeX changes, lives in the private `youtonghy/TodeX_boardui` repository, and `boardui.config.ts` and `tsconfig.web.json` resolve the `@/components/{base,application,foundations}/…`, `@/utils/…` and `@/hooks/…` imports into `../TodeX_boardui/src`. CI checks it out with a fine-grained personal access token that can read it (the `BOARDUI_REPO_TOKEN` secret).
+Requirements: Node.js 22+, pnpm 11, and [TodeX_protocol](https://github.com/youtonghy/TodeX_protocol) and TodeX_boardui checkouts next to this directory. BoardUI, the licensed component library behind the demo workbench and the public site, is not part of this repository: its source, with the TodeX changes, lives in the private `youtonghy/TodeX_boardui` repository, and `boardui.config.ts` and `tsconfig.web.json` resolve the `@/components/{base,application,foundations}/…`, `@/utils/…` and `@/hooks/…` imports into `../TodeX_boardui/src`. CI checks it out with a fine-grained personal access token that can read it (the `BOARDUI_REPO_TOKEN` secret).
 
 The icons come in four styles the user picks in Settings > Appearance: the original Remix set and three HugeIcons Pro styles. Both come from BoardUI (`components/foundations/icons`), which carries the HugeIcons drawings it needs, so building needs no HugeIcons registry access.
 
 ```bash
 pnpm install
-pnpm dev     # website at http://127.0.0.1:5173, workbench at /app, demo at /demo
+pnpm dev     # website at http://127.0.0.1:5173, docs at /docs, demo at /demo
 pnpm lint
 pnpm typecheck
 pnpm test
@@ -185,7 +183,7 @@ TODEX_BUILD_VERSION=1.2.3 pnpm build
 HOST=0.0.0.0 PORT=4173 pnpm start
 ```
 
-Building the Docker image yourself, and the release workflow: [docs/self-hosting.md](docs/self-hosting.md) and [`compose.build.yaml`](compose.build.yaml). Website assets: [docs/website-assets.md](docs/website-assets.md). App icons: [docs/app-icons.md](docs/app-icons.md).
+Local Docker builds use [`compose.build.yaml`](compose.build.yaml). Website assets: [docs/website-assets.md](docs/website-assets.md). App icons: [docs/app-icons.md](docs/app-icons.md).
 
 ## Related repositories
 
