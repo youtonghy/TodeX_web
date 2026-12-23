@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   attachmentsFromRequestContent, bindSentAttachmentEvents, prepareSentAttachments, projectSentAttachments, pruneSentAttachmentRecords,
   restoreSentAttachmentRecords, storedSentAttachmentRecords, type SentAttachmentRecord,
@@ -73,6 +73,54 @@ describe('sent attachment identity', () => {
 });
 
 describe('bounded attachment receipts', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('builds a sent thumbnail from draft previewUrl when dataUrl is omitted for large images', async () => {
+    const loadedSources: string[] = [];
+    class FakeImage {
+      naturalWidth = 1600;
+      naturalHeight = 900;
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      set src(value: string) {
+        loadedSources.push(value);
+        queueMicrotask(() => this.onload?.());
+      }
+    }
+    vi.stubGlobal('Image', FakeImage);
+    const fakeCanvas = {
+      width: 0,
+      height: 0,
+      getContext: () => ({ drawImage: vi.fn() }),
+      toDataURL: () => 'data:image/webp;base64,UklGRh4AAABXRUJQVlA4',
+    };
+    const origCreateElement = document.createElement.bind(document);
+    vi.spyOn(document, 'createElement').mockImplementation(((tag: string) => (
+      tag === 'canvas' ? fakeCanvas as unknown as HTMLCanvasElement : origCreateElement(tag)
+    )) as typeof document.createElement);
+
+    const [receipt] = await prepareSentAttachments([{
+      id: 'big-1',
+      kind: 'image',
+      name: 'image.png',
+      mimeType: 'image/png',
+      sizeBytes: 9_400_000,
+      dataUrl: '',
+      previewUrl: 'data:image/webp;base64,AAAA',
+    }]);
+    expect(loadedSources).toEqual(['data:image/webp;base64,AAAA']);
+    expect(receipt).toMatchObject({
+      id: 'big-1',
+      kind: 'image',
+      name: 'image.png',
+      sizeBytes: 9_400_000,
+      previewUrl: 'data:image/webp;base64,UklGRh4AAABXRUJQVlA4',
+    });
+  });
+
   it('retains metadata when an image cannot be decoded and never keeps its source data', async () => {
     const result = await prepareSentAttachments([
       { ...record().attachments[0], dataUrl: 'not-an-image' },

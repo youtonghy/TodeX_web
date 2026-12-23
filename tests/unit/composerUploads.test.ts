@@ -1,7 +1,9 @@
-import { describe, expect, it } from 'vitest';
-import { attachmentToken, composerTokensInText, expandTextCapsules, liveComposerAttachments, type ComposerAttachmentDraft } from '../../src/renderer/session/helpers';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { attachmentToken, composerTokensInText, expandTextCapsules, inferMimeType, liveComposerAttachments, type ComposerAttachmentDraft } from '../../src/renderer/session/helpers';
+import { createComposerImagePreview, inlineAttachmentContent, MAX_COMPOSER_IMAGE_BYTES } from '../../src/renderer/components/chat/ChatTimelineParts';
 import { prepareSentAttachments } from '../../src/renderer/session/sentAttachments';
 import { uploadPromptFile } from '../../src/renderer/session/promptUploads';
+import { promptContentFromAttachments } from '@todex/protocol/conversationCommands';
 import { PROMPT_UPLOAD_CHUNK_BYTES } from '@todex/protocol/promptUploads';
 import type { V2ApiClient } from '@todex/protocol/v2';
 
@@ -55,5 +57,96 @@ describe('uploadPromptFile', () => {
   it('does not start for a conversation that is already gone', async () => {
     const api = { uploadPromptChunk: async () => { throw new Error('must not upload'); } } as unknown as V2ApiClient;
     await expect(uploadPromptFile(api, 'a.txt', new Blob(['hi']), 'conv-private', () => false)).rejects.toThrow(/deleted|删除|削除|삭제/);
+  });
+});
+
+describe('large and extra-format image previews', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('infers additional browser-renderable image extensions', () => {
+    expect(inferMimeType('photo.AVIF')).toBe('image/avif');
+    expect(inferMimeType('scan.bmp')).toBe('image/bmp');
+    expect(inferMimeType('favicon.ico')).toBe('image/x-icon');
+  });
+
+  it('downscales oversized images via object URL and always revokes the URL', async () => {
+    const createObjectURL = vi.fn(() => 'blob:mock-large-image');
+    const revokeObjectURL = vi.fn();
+    vi.spyOn(URL, 'createObjectURL').mockImplementation(createObjectURL);
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(revokeObjectURL);
+
+    class FakeImage {
+      naturalWidth = 4000;
+      naturalHeight = 3000;
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      set src(_value: string) {
+        queueMicrotask(() => this.onload?.());
+      }
+    }
+    vi.stubGlobal('Image', FakeImage);
+
+    const drawSizes: Array<[number, number]> = [];
+    const fakeCanvas = {
+      width: 0,
+      height: 0,
+      getContext: () => ({
+        clearRect: vi.fn(),
+        drawImage: (_img: unknown, _x: number, _y: number, w: number, h: number) => { drawSizes.push([w, h]); },
+      }),
+      toDataURL: () => (fakeCanvas.width > 1200
+        ? `data:image/webp;base64,${'A'.repeat(600 * 1024)}`
+        : 'data:image/webp;base64,UklGRh4AAABXRUJQVlA4'),
+    };
+    const origCreateElement = document.createElement.bind(document);
+    vi.spyOn(document, 'createElement').mockImplementation(((tag: string) => (
+      tag === 'canvas' ? fakeCanvas as unknown as HTMLCanvasElement : origCreateElement(tag)
+    )) as typeof document.createElement);
+
+    const preview = await createComposerImagePreview(new Blob(['fake'], { type: 'image/png' }));
+    expect(preview).toBe('data:image/webp;base64,UklGRh4AAABXRUJQVlA4');
+    expect(drawSizes).toEqual([[1600, 1200], [1200, 900]]);
+    expect(createObjectURL).toHaveBeenCalledTimes(1);
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:mock-large-image');
+  });
+
+  it('returns undefined and revokes object URL when an image cannot be decoded', async () => {
+    const revokeObjectURL = vi.fn();
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:broken');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(revokeObjectURL);
+
+    class BrokenImage {
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      set src(_value: string) {
+        queueMicrotask(() => this.onerror?.());
+      }
+    }
+    vi.stubGlobal('Image', BrokenImage);
+
+    const preview = await createComposerImagePreview(new Blob(['bad'], { type: 'image/heic' }));
+    expect(preview).toBeUndefined();
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:broken');
+  });
+
+  it('never leaks previewUrl as an inline payload for oversized images without upload', async () => {
+    const largeImage = attachment({
+      id: 'img-big',
+      kind: 'image',
+      name: 'image.png',
+      mimeType: 'image/png',
+      sizeBytes: MAX_COMPOSER_IMAGE_BYTES + 1024,
+      dataUrl: '',
+      previewUrl: 'data:image/webp;base64,UklGRh4AAABXRUJQVlA4',
+    });
+    const oversizedBlob = new Blob([new Uint8Array(MAX_COMPOSER_IMAGE_BYTES + 1024)], { type: 'image/png' });
+    expect(await inlineAttachmentContent(largeImage, oversizedBlob)).toBeNull();
+    expect(() => promptContentFromAttachments([largeImage])).toThrow();
+    expect(promptContentFromAttachments([{ ...largeImage, uploadedPath: '/tmp/todex/file/u1/image.png' }])).toEqual([
+      { type: 'localImage', path: '/tmp/todex/file/u1/image.png' },
+    ]);
   });
 });
