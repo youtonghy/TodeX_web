@@ -733,7 +733,7 @@ TodeX Desktop is a native client for \`todex-agentd\` built with Electron 44, Re
 
 ## Desktop-only extras
 
-- **[Web access](/docs/desktop/settings#web-access)**: built-in secure remote browser access over your local or private network (off by default; protected by a self-signed TLS certificate, access code, and on-device approval) so no public web host is needed.
+- **[Web access](/docs/desktop/settings#web-access)**: built-in secure remote browser access over your local or private network (off by default; protected by a self-signed TLS certificate and on-device approval) so no public web host is needed.
 - **[Local backend](/docs/desktop/local-backend)**: one-click download, signature check, launch, and local IPC connection for this machine's \`todex-agentd\` (keeping IPC for data and the group link as a standby).
 - **[Containers](/docs/desktop/containers)**: run isolated backends in Docker with container workspaces, setup commands, idle auto-freeze, and scheduled cleanup.
 - **LAN beacon discovery (UDP 21047)**: automatically finds Backend group nodes on the local network when IP addresses change.
@@ -1010,11 +1010,11 @@ Enable **Agent Desktop Tools** per backend (both run on the backend's computer a
 
 **Settings → Web access** lets phones, tablets, and other computers on the same local or private network use TodeX Desktop in a browser. It is off by default and listens on no port until enabled:
 
-1. Turn on **Allow access from browsers**. Settings shows the URL (port \`7360\` by default, configurable), QR code, and access code.
+1. Turn on **Allow access from browsers**. Settings shows the URL (port \`7360\` by default, configurable) and QR code.
 2. Open that address on the other device. Traffic is encrypted with a TLS certificate signed by this computer; browsers warn on first visit, and you can compare the certificate fingerprint displayed in Settings before continuing.
-3. Enter the access code. On a browser's first sign-in, this computer also asks you to compare a match code and click **Allow**.
+3. Click **Request access**. On this computer, compare the match code and click **Allow**.
 
-A sign-in lasts 7 days, after which an allowed browser needs only the access code. Removing a browser, turning Web access off, or quitting Desktop disconnects browsers immediately, and regenerating the access code signs everyone out. Web access works only while Desktop is running and only accepts private-network addresses.
+An authorization lasts 7 days, after which the browser requests approval on this computer again. Removing a browser, turning Web access off, or quitting Desktop disconnects browsers immediately. Web access works only while Desktop is running and only accepts private-network addresses.
 
 Device keys never leave your computer; a signed-in browser receives the history key only in memory to decrypt conversations and never stores it. Backend connections, the recovery key, backend groups, local backend, containers, updates, and Web access itself can only be changed on the desktop host, while other sensitive sections can be opened individually under **Settings browsers may change**.
 `),
@@ -1112,7 +1112,7 @@ Todex Mobile (\`TodeX_native\`) is a native Swift + UIKit app for iPhone and iPa
 
 ## In the meantime
 
-For security reasons, we no longer offer a public web client. Turn on **[Settings → Web access](/docs/desktop/settings#web-access)** in TodeX Desktop, scan the QR code or open the address in your phone or tablet browser, and sign in with the access code to use the full responsive workbench remotely.
+For security reasons, we no longer offer a public web client. Turn on **[Settings → Web access](/docs/desktop/settings#web-access)** in TodeX Desktop, scan the QR code or open the address in your phone or tablet browser, click **Request access**, and allow it on your computer to use the full responsive workbench remotely.
 `),
     },
   },

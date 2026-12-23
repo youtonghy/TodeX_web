@@ -16,7 +16,7 @@
   <a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a>
 </p>
 
-> **Security notice:** We no longer provide a public TodeX web client (`/app`). Remote browser access is now built directly into [TodeX Desktop](https://github.com/youtonghy/TodeX_desktop) (**Settings › Web access**), using a local self-signed TLS certificate, access code, and host approval so device keys never leave your computer.
+> **Security notice:** We no longer provide a public TodeX web client (`/app`). Remote browser access is now built directly into [TodeX Desktop](https://github.com/youtonghy/TodeX_desktop) (**Settings › Web access**), using a local self-signed TLS certificate and host approval so device keys never leave your computer.
 
 ![TodeX website](docs/screenshots/site-en.png)
 
