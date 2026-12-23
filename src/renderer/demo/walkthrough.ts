@@ -92,7 +92,8 @@ export const walkthroughSteps = {
     await d.wait(400);
   },
   async send(d: DemoDriver) {
-    await d.click(await d.find(d.button(t('workbench.send'))));
+    const sendLabel = t('workbench.send');
+    await d.click(await d.find(d.buttonWhere((name) => name === sendLabel || name.startsWith(`${sendLabel} ·`))));
   },
   async process(d: DemoDriver) {
     // Open the running turn's work process so the steps stream in view.
