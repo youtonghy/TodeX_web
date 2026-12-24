@@ -117,7 +117,12 @@ export const sceneScripts: { [S in DemoScene]: SceneScript<S> } = {
       },
       async notices(d) {
         await d.point(await note(d, startsWith('chat.providerNotice.warning', 'agent')), 1600);
-        await d.point(await note(d, startsWith('chat.providerNotice.autoReviewApproved', 'agent')), 1800);
+        const group = await d.find(d.select('main section > button[aria-expanded="false"]'));
+        await d.click(group);
+        const isAutoReview = startsWith('chat.providerNotice.autoReviewApproved', 'agent');
+        const review = await d.find(() => [...document.querySelectorAll<HTMLElement>('main section ul > li')]
+          .find((item) => isAutoReview(item.textContent)));
+        await d.point(review, 1800);
       },
     },
   },

@@ -114,6 +114,16 @@ it('keeps turn identity when a progress event omits its turn ID', () => {
   expect(activeChatProcessId(items, 't')).toBe(items[1].type === 'executionGroup' ? items[1].id : '');
 });
 
+it('folds auto_review notices into the working trace without splitting consecutive steps', () => {
+  const warning: TimelineEntry = { ...entry('warn', 'system', 't'), providerNotice: 'provider_warning', providerNoticeWarningKind: 'config' };
+  const approved: TimelineEntry = { ...entry('review-1', 'system', 't'), providerNotice: 'auto_review', providerNoticeReviewStatus: 'approved' };
+  const denied: TimelineEntry = { ...entry('review-2', 'system', 't'), providerNotice: 'auto_review', providerNoticeReviewStatus: 'denied' };
+  const items = buildChatRenderItems([prompt('u', 't'), warning, step('toolA', 't'), approved, step('toolB', 't'), denied, step('toolC', 't')]);
+  expect(items.map((item) => item.type)).toEqual(['entry', 'entry', 'executionGroup']);
+  expect(items[1]).toMatchObject({ entry: { id: 'warn' } });
+  expect(items[2]).toMatchObject({ entries: [{ id: 'toolA' }, { id: 'review-1' }, { id: 'toolB' }, { id: 'review-2' }, { id: 'toolC' }] });
+});
+
 import { compareChatEntries, sameTimelineEntries, sortChatEntries } from '../../src/renderer/components/conversationTimeline';
 
 describe('chat row order', () => {
