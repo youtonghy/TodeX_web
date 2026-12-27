@@ -7,6 +7,7 @@ import {
   emptyModelEntry,
   extractFormValues,
   isClaudeManagedKey,
+  nextImportedProvider,
   providerBaseUrl,
   providerModelIds,
   validateModelForm,
@@ -402,5 +403,45 @@ describe('claude code profiles', () => {
     expect(isClaudeManagedKey('top', 'apiKeyHelper')).toBe(true);
     expect(claudeUnmanagedKeys({ model: 'x', permissions: {}, env: { ANTHROPIC_MODEL: 'm', HTTP_PROXY: 'p' } }))
       .toEqual(['permissions', 'env.HTTP_PROXY']);
+  });
+
+  it('round-trips alias mappings and drops cleared ones', () => {
+    const source = claude({
+      ANTHROPIC_BASE_URL: 'https://api.deepseek.com/anthropic',
+      ANTHROPIC_AUTH_TOKEN: MASKED_SECRET,
+      ANTHROPIC_MODEL: 'deepseek-chat',
+      ANTHROPIC_DEFAULT_OPUS_MODEL: 'deepseek-reasoner',
+      ANTHROPIC_DEFAULT_SONNET_MODEL: 'deepseek-chat',
+      ANTHROPIC_DEFAULT_HAIKU_MODEL: 'deepseek-v4-flash',
+      ANTHROPIC_SMALL_FAST_MODEL: 'deepseek-v4-flash',
+      ANTHROPIC_CUSTOM_HEADERS: 'x-org: acme',
+    });
+    const form = extractFormValues('claude-code', source);
+    expect(form).toMatchObject({
+      opusModel: 'deepseek-reasoner',
+      sonnetModel: 'deepseek-chat',
+      haikuModel: 'deepseek-v4-flash',
+      smallFastModel: 'deepseek-v4-flash',
+    });
+    const next = buildSettingsConfig('claude-code', {
+      ...form,
+      opusModel: 'deepseek-v4-pro',
+      smallFastModel: ' ',
+    }, source);
+    expect(next.env).toEqual({
+      ANTHROPIC_BASE_URL: 'https://api.deepseek.com/anthropic',
+      ANTHROPIC_AUTH_TOKEN: MASKED_SECRET,
+      ANTHROPIC_MODEL: 'deepseek-chat',
+      ANTHROPIC_DEFAULT_OPUS_MODEL: 'deepseek-v4-pro',
+      ANTHROPIC_DEFAULT_SONNET_MODEL: 'deepseek-chat',
+      ANTHROPIC_DEFAULT_HAIKU_MODEL: 'deepseek-v4-flash',
+      ANTHROPIC_CUSTOM_HEADERS: 'x-org: acme',
+    });
+  });
+
+  it('picks the first unused imported id and numbered label', () => {
+    expect(nextImportedProvider([], '已导入')).toEqual({ id: 'imported', name: '已导入' });
+    expect(nextImportedProvider(['imported'], '已导入')).toEqual({ id: 'imported-2', name: '已导入 2' });
+    expect(nextImportedProvider(['imported', 'imported-2'], 'Imported')).toEqual({ id: 'imported-3', name: 'Imported 3' });
   });
 });
