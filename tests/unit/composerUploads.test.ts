@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { attachmentToken, composerTokensInText, expandTextCapsules, inferMimeType, liveComposerAttachments, type ComposerAttachmentDraft } from '../../src/renderer/session/helpers';
 import { createComposerImagePreview, inlineAttachmentContent, MAX_COMPOSER_IMAGE_BYTES, MAX_COMPOSER_TEXT_BYTES } from '../../src/renderer/components/chat/ChatTimelineParts';
-import { buildConversationMentionAttachment } from '../../src/renderer/components/chat/buildChatComposerProps';
+import { buildConversationMentionAttachment, buildTerminalMentionAttachment } from '../../src/renderer/components/chat/buildChatComposerProps';
+import { readTerminalBufferText } from '../../src/renderer/components/terminalView';
 import { prepareSentAttachments } from '../../src/renderer/session/sentAttachments';
 import { uploadPromptFile } from '../../src/renderer/session/promptUploads';
 import { promptContentFromAttachments } from '@todex/protocol/conversationCommands';
@@ -186,5 +187,72 @@ describe('@chat conversation mention attachments', () => {
     const markdown = '# Short\n\nBody';
     const { attachment: draft, blob } = buildConversationMentionAttachment('Short', markdown, [], '');
     expect(await inlineAttachmentContent(draft, blob)).toEqual({ textContent: markdown });
+  });
+});
+
+describe('@terminal sidebar mention attachments', () => {
+  it('sanitizes titles, deduplicates repeated triggers, and uploads as a Markdown file', async () => {
+    const firstMd = '# 终端 1\n\n```text\n$ pnpm test\nPASS\n```\n';
+    const first = buildTerminalMentionAttachment('终端 1 / web:dev', firstMd, [], '');
+    expect(first.attachment).toMatchObject({
+      kind: 'file',
+      name: '终端 1 - web-dev.md',
+      mimeType: 'text/markdown',
+      sizeBytes: first.blob.size,
+      textContent: firstMd,
+      uploadState: 'uploading',
+    });
+    expect(await first.blob.text()).toBe(firstMd);
+
+    const secondMd = '# 终端 1\n\n```text\n$ pnpm test\nFAIL\n```\n';
+    const second = buildTerminalMentionAttachment(
+      '终端 1 / web:dev',
+      secondMd,
+      [first.attachment],
+      `看下 ${attachmentToken(first.attachment)}`,
+    );
+    expect(second.attachment.name).toBe('终端 1 - web-dev 2.md');
+    expect(await second.blob.text()).toBe(secondMd);
+    expect(promptContentFromAttachments([{
+      ...second.attachment,
+      uploadState: undefined,
+      uploadedPath: '/tmp/todex/file/u2/终端 1 - web-dev 2.md',
+    }])).toEqual([
+      { type: 'file', path: '/tmp/todex/file/u2/终端 1 - web-dev 2.md', name: '终端 1 - web-dev 2.md' },
+    ]);
+  });
+
+  it('omits inline textContent for oversized terminal snapshots while keeping the full blob', async () => {
+    const markdown = `# Terminal 1\n\n\`\`\`text\n${'x'.repeat(MAX_COMPOSER_TEXT_BYTES + 32)}\n\`\`\`\n`;
+    const { attachment: draft, blob } = buildTerminalMentionAttachment('Terminal 1', markdown, [], '');
+    expect(draft.textContent).toBeUndefined();
+    expect(draft.sizeBytes).toBe(blob.size);
+    expect(await blob.text()).toBe(markdown);
+  });
+
+  it('reads logical wrapped lines from an xterm buffer and trims trailing empty rows', () => {
+    const rows = [
+      { isWrapped: false, text: '$ echo hello   ' },
+      { isWrapped: false, text: 'wrapped line ' },
+      { isWrapped: true, text: 'continues here   ' },
+      { isWrapped: false, text: '' },
+      { isWrapped: false, text: 'after blank' },
+      { isWrapped: false, text: '   ' },
+      { isWrapped: false, text: '' },
+    ];
+    const fakeTerminal = {
+      buffer: {
+        active: {
+          length: rows.length,
+          getLine: (index: number) => ({
+            isWrapped: rows[index].isWrapped,
+            translateToString: (trimRight?: boolean) => (trimRight ? rows[index].text.replace(/[ \t]+$/, '') : rows[index].text),
+          }),
+        },
+      },
+    };
+    expect(readTerminalBufferText(fakeTerminal as unknown as Parameters<typeof readTerminalBufferText>[0])).toBe(
+      '$ echo hello\nwrapped line continues here\n\nafter blank',
+    );
   });
 });
