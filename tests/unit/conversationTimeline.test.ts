@@ -90,6 +90,18 @@ describe('turn-based process layout', () => {
     const live = buildChatRenderItems([prompt('u', 't'), step('one', 't'), entry('narration', 'incoming', 't'), step('bg', 't')]);
     expect(activeChatProcessId(live, 't')).toBe(live[3].id);
   });
+  it('stops marking a group live once visible assistant progress narration appears after it', () => {
+    const afterProgress = buildChatRenderItems([prompt('u', 't'), step('one', 't'), step('commentary', 't', 'assistant_progress')]);
+    expect(activeChatProcessId(afterProgress, 't')).toBe('');
+    const blankProgress = buildChatRenderItems([
+      prompt('u', 't'),
+      step('one', 't'),
+      { ...step('blank', 't', 'assistant_progress'), subtitle: '   ' },
+    ]);
+    expect(activeChatProcessId(blankProgress, 't')).toBe(blankProgress[1].id);
+    const nextGroup = buildChatRenderItems([prompt('u', 't'), step('one', 't'), step('commentary', 't', 'assistant_progress'), step('two', 't')]);
+    expect(activeChatProcessId(nextGroup, 't')).toBe(nextGroup[3].id);
+  });
   it('preserves orphan tool and approval records when history has no prompt', () => {
     const items = buildChatRenderItems([step('tool', 'old'), step('approval', 'old', 'approval'), prompt('new', 'new')]);
     expect(items[0]).toMatchObject({ entries: [{ id: 'tool' }, { id: 'approval' }] });
@@ -169,5 +181,59 @@ describe('chat row order', () => {
     expect(sameTimelineEntries(rows, [...rows])).toBe(true);
     expect(sameTimelineEntries(rows, [rows[0], { ...rows[1] }])).toBe(false);
     expect(sameTimelineEntries(rows, rows.slice(0, 1))).toBe(false);
+  });
+});
+
+import { progressGroupLabel } from '../../src/renderer/components/chat/ChatTimelineParts';
+import { setLocale, t } from '../../src/renderer/i18n';
+import type { AgentCallSession } from '@todex/protocol/agentCalling';
+
+describe('progressGroupLabel', () => {
+  const commandTool = (id: string, command: string, phase: 'started' | 'completed', status = phase === 'completed' ? 'completed' : 'inProgress'): TimelineEntry => ({
+    ...step(id, 't', 'tool'),
+    phase,
+    subtitle: JSON.stringify({ type: 'commandExecution', command, status }),
+  });
+
+  it('names running commands and falls back to working once all tools completed', () => {
+    setLocale('en');
+    const running = commandTool('cmd-1', 'git diff', 'started');
+    const completed = commandTool('cmd-2', 'git status', 'completed');
+    expect(progressGroupLabel([running], true)).toBe(t('chat.actionRunning.command', { target: 'git diff' }));
+    expect(progressGroupLabel([completed], true)).toBe(t('chat.working'));
+    // Parallel calls: when the newer tool completes first, keep showing the earlier running one.
+    expect(progressGroupLabel([running, completed], true)).toBe(t('chat.actionRunning.command', { target: 'git diff' }));
+    expect(progressGroupLabel([completed], false)).toBe(t('chat.actionDone.command', { count: 1 }));
+  });
+
+  it('keeps showing an active child agent call even after its launch tool call completed', () => {
+    setLocale('en');
+    const launch: TimelineEntry = {
+      ...step('agent-1', 't', 'tool'),
+      phase: 'completed',
+      subtitle: JSON.stringify({
+        toolName: 'mcp__todex_agents__agent_run',
+        arguments: { agent: 'codex', preset: 'Reviewer', text: 'Review admin patch' },
+        result: JSON.stringify({ conversationId: 'child-1', turnId: 'child-turn-1', status: 'running', background: true }),
+      }),
+    };
+    const activeCall: AgentCallSession = {
+      childConversationId: 'child-1',
+      agent: 'codex',
+      presetName: 'Reviewer',
+      title: 'Review admin patch',
+      turns: [{
+        childTurnId: 'child-turn-1',
+        text: 'Review admin patch',
+        status: 'running',
+        startedAt: '2026-12-29T00:00:00Z',
+      }],
+    };
+    expect(progressGroupLabel([launch], true, 0, [activeCall])).toBe(t('chat.waitingSubagent', { name: 'Reviewer' }));
+    const settledCall: AgentCallSession = {
+      ...activeCall,
+      turns: [{ ...activeCall.turns[0], status: 'completed' }],
+    };
+    expect(progressGroupLabel([launch], true, 0, [settledCall])).toBe(t('chat.working'));
   });
 });
