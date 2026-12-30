@@ -1,13 +1,14 @@
 import { loadSealedSecret, saveSealedSecret } from './historyKeyStore';
 
-export async function loadJson<T>(key: string, fallback: T): Promise<T> {
+export async function loadJson<T>(key: string, fallback: T, options?: { strict?: boolean }): Promise<T> {
   try {
     const value = await window.todexWeb.store.get(key);
     if (value === null || value === undefined) {
       return fallback;
     }
     return value as T;
-  } catch {
+  } catch (error) {
+    if (options?.strict) throw error;
     return fallback;
   }
 }
