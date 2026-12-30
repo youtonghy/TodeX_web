@@ -157,4 +157,41 @@ describe('live transcripts', () => {
     expect(transcripts.get('side')).toBeUndefined();
     expect(saved[saved.length - 1]).toEqual({});
   });
+
+  it('CONV-05: shares one export across sibling side chats at same high-water, skips replace on unchanged content, and propagates transient 5xx replace failures', async () => {
+    const records = new Map<string, ConversationRecord>([
+      ['main', record('main', { lastSequence: 4 })],
+      ['side1', record('side1')],
+      ['side2', record('side2')],
+    ]);
+    let markdownBody = '# Main content';
+    const exportMarkdown = vi.fn(async () => markdownBody);
+    const { transcripts, deps } = setup({
+      conversation: (id) => records.get(id),
+      exportMarkdown,
+    });
+    transcripts.link('side1', 'main');
+    transcripts.link('side2', 'main');
+
+    // Concurrent syncs of two sibling side chats share a single exportMarkdown call.
+    await Promise.all([transcripts.sync('side1'), transcripts.sync('side2')]);
+    expect(exportMarkdown).toHaveBeenCalledTimes(1);
+    expect(deps.upload).toHaveBeenCalledTimes(2);
+
+    // Sequence advances (e.g. non-transcript status event) without changing Markdown text:
+    // replace and upload are both skipped while syncedSequence advances.
+    records.set('main', record('main', { lastSequence: 5 }));
+    await transcripts.sync('side1');
+    expect(exportMarkdown).toHaveBeenCalledTimes(2);
+    expect(deps.replace).not.toHaveBeenCalled();
+    expect(deps.upload).toHaveBeenCalledTimes(2);
+    expect(transcripts.get('side1')?.syncedSequence).toBe(5);
+
+    // Transient 503 on replace propagates instead of silently creating a duplicate upload.
+    markdownBody = '# Main updated content';
+    records.set('main', record('main', { lastSequence: 6 }));
+    vi.mocked(deps.replace).mockRejectedValueOnce(Object.assign(new Error('unavailable'), { httpStatus: 503 }));
+    await expect(transcripts.sync('side1')).rejects.toThrow('unavailable');
+    expect(deps.upload).toHaveBeenCalledTimes(2);
+  });
 });
