@@ -194,4 +194,64 @@ describe('live transcripts', () => {
     await expect(transcripts.sync('side1')).rejects.toThrow('unavailable');
     expect(deps.upload).toHaveBeenCalledTimes(2);
   });
+
+  it('CONV-05: serializes 1 running + 2 waiting syncs on same sideId, invalidates export cache on title change, and aborts before upload on unlink', async () => {
+    const records = new Map<string, ConversationRecord>([
+      ['main', record('main', { title: 'Title A', lastSequence: 4 })],
+      ['side', record('side')],
+    ]);
+    let activeExports = 0;
+    let peakExports = 0;
+    let releaseFirst!: () => void;
+    const firstGate = new Promise<void>((resolve) => { releaseFirst = resolve; });
+    let exportCalls = 0;
+    const exportMarkdown = vi.fn(async () => {
+      exportCalls += 1;
+      activeExports += 1;
+      peakExports = Math.max(peakExports, activeExports);
+      try {
+        if (exportCalls === 1) await firstGate;
+        return `# ${records.get('main')?.title} @${records.get('main')?.lastSequence}`;
+      } finally {
+        activeExports -= 1;
+      }
+    });
+    const { transcripts, deps } = setup({
+      conversation: (id) => records.get(id),
+      exportMarkdown,
+    });
+    transcripts.link('side', 'main');
+
+    // 1 running + 2 waiting callers on the same sideId must execute strictly serially.
+    const p1 = transcripts.sync('side');
+    const p2 = transcripts.sync('side');
+    const p3 = transcripts.sync('side');
+    releaseFirst();
+    await Promise.all([p1, p2, p3]);
+    expect(peakExports).toBe(1);
+    expect(exportMarkdown).toHaveBeenCalledTimes(1);
+
+    // Changing title at the SAME sequence invalidates export cache and replaces the file.
+    records.set('main', record('main', { title: 'Title B', lastSequence: 4 }));
+    await transcripts.sync('side');
+    expect(exportMarkdown).toHaveBeenCalledTimes(2);
+    expect(deps.replace).toHaveBeenCalledTimes(1);
+
+    // Unlinking while an export is in flight aborts BEFORE issuing replace or upload.
+    let releaseUnlinkExport!: () => void;
+    const unlinkGate = new Promise<void>((resolve) => { releaseUnlinkExport = resolve; });
+    exportMarkdown.mockImplementationOnce(async () => {
+      await unlinkGate;
+      return '# After unlink';
+    });
+    records.set('main', record('main', { title: 'Title B', lastSequence: 9 }));
+    const staleSync = transcripts.sync('side');
+    await Promise.resolve();
+    transcripts.unlink('side');
+    releaseUnlinkExport();
+    await staleSync;
+    expect(deps.replace).toHaveBeenCalledTimes(1);
+    expect(deps.upload).toHaveBeenCalledTimes(1);
+    expect(transcripts.get('side')).toBeUndefined();
+  });
 });

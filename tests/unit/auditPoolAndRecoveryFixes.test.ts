@@ -11,6 +11,7 @@ import {
 } from '../../src/renderer/session/conversationStore';
 import { RequestCache } from '../../src/renderer/session/store/requestCache';
 import { mergeManifestConversations, type ConversationRecord, type TimelineEntry, type WorkspaceRecord } from '../../src/renderer/session/helpers';
+import { buildWorkspaceById, ownerBackendId } from '../../src/renderer/session/backendRouting';
 import { groupAttachmentRefillRanges } from '../../src/renderer/session/sentAttachments';
 
 const row = (id: string, conversationId: string, at: number): TimelineEntry => ({
@@ -83,10 +84,88 @@ describe('POOL-01 / POOL-02: conversationStore projection cache & conditional ti
       await act(async () => { root.render(createElement(Harness, { enabled: true })); });
       expect(getSpy).toHaveBeenCalled();
       expect(latest).toHaveLength(3);
+
+      // Disabling again unsubscribes and stops materializing; re-enabling reflects latest updates.
+      getSpy.mockClear();
+      await act(async () => { root.render(createElement(Harness, { enabled: false })); });
+      expect(latest).toBe(NO_ROWS);
+      await act(async () => { stores.timeline.prependEntry(row('m4', 'c1', 4)); });
+      expect(getSpy).not.toHaveBeenCalled();
+
+      await act(async () => { root.render(createElement(Harness, { enabled: true })); });
+      expect(getSpy).toHaveBeenCalled();
+      expect(latest).toHaveLength(4);
     } finally {
       act(() => root.unmount());
       container.remove();
     }
+  });
+});
+
+describe('POOL-03: duplicate workspaceId first-match semantics & v2ConversationId alias updates', () => {
+  it('buildWorkspaceById preserves first-match ownership when two backends share a workspaceId', () => {
+    const wsA = { id: 'shared-ws', backendConnectionId: 'backend-a' };
+    const wsB = { id: 'shared-ws', backendConnectionId: 'backend-b' };
+    const byId = buildWorkspaceById([wsA, wsB]);
+    expect(byId.get('shared-ws')).toBe(wsA);
+    expect(ownerBackendId({ workspaceId: 'shared-ws' }, byId.get('shared-ws'), 'fallback')).toBe('backend-a');
+  });
+
+  it('updates v2ConversationId alias cleanly without colliding with a newly listed manifest of the old id', () => {
+    const ws = {
+      id: 'w1',
+      name: 'Repo',
+      path: '/repo',
+      tenantId: 'local',
+      model: '',
+      approvalPolicy: 'on-request',
+      sandboxMode: 'workspace-write',
+      createdAt: 1,
+      updatedAt: 1,
+      backendConnectionId: 'b1',
+    } as WorkspaceRecord;
+    const existing: ConversationRecord[] = [{
+      id: 'c-new',
+      workspaceId: 'w1',
+      title: 'Old',
+      sessionId: 'v2_c-old',
+      threadId: '',
+      provider: 'codex',
+      v2ConversationId: 'c-old',
+      backendConnectionId: 'b1',
+      createdAt: 1,
+      updatedAt: 1,
+    } as ConversationRecord];
+    const manifests: ConversationManifest[] = [
+      {
+        schemaVersion: 1,
+        id: 'c-new',
+        provider: 'codex',
+        ownerId: 'o',
+        workspace: '/repo',
+        workspaceId: 'w1',
+        title: 'Updated',
+        status: 'idle',
+        lastSequence: 2,
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:02.000Z',
+      },
+      {
+        schemaVersion: 1,
+        id: 'c-old',
+        provider: 'codex',
+        ownerId: 'o',
+        workspace: '/repo',
+        workspaceId: 'w1',
+        title: 'Separate Old',
+        status: 'idle',
+        lastSequence: 1,
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:01.000Z',
+      },
+    ];
+    const merged = mergeManifestConversations(existing, manifests, [ws], 'b1');
+    expect(merged.map((c) => c.v2ConversationId).sort()).toEqual(['c-new', 'c-old']);
   });
 });
 
@@ -157,22 +236,28 @@ describe('POOL-06: RequestCache LRU order on get() while preserving TTL', () => 
   });
 });
 
-describe('CONV-04: groupAttachmentRefillRanges batches nearby targets within span', () => {
-  it('merges nearby sequences and splits wide gaps', () => {
+describe('CONV-04: groupAttachmentRefillRanges batches dense targets and splits sparse gaps', () => {
+  it('merges dense sequences within maxGap/maxSpan and keeps sparse targets separate', () => {
     const ranges = groupAttachmentRefillRanges([
       { eventId: 'e3', sequence: 15 },
       { eventId: 'e1', sequence: 2 },
       { eventId: 'e2', sequence: 7 },
       { eventId: 'e4', sequence: 100 },
       { eventId: 'e5', sequence: 105 },
-    ], 20);
+    ], 16, 6);
     expect(ranges).toEqual([
       {
         afterSequence: 1,
-        limit: 14,
+        limit: 6,
         targets: [
           { eventId: 'e1', sequence: 2 },
           { eventId: 'e2', sequence: 7 },
+        ],
+      },
+      {
+        afterSequence: 14,
+        limit: 1,
+        targets: [
           { eventId: 'e3', sequence: 15 },
         ],
       },
