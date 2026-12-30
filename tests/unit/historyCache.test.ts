@@ -348,4 +348,119 @@ describe('history tail cache and private conversations', () => {
     expect([...memory.tails.keys()]).toEqual(['b\u0000rid1\u0000c1']);
     expect([...memory.wraps.keys()]).toEqual(['b\u0000rid1\u0000c1\u0000k1']);
   });
+
+  it('STORE-05: clearAll() during in-flight read() discards stale read result and clears independent pendingOutlines', async () => {
+    const first = setup();
+    first.cache.capture('b', 'c1', range(1, 2), undefined, { start: true });
+    await first.cache.flushAll();
+
+    let releaseRead!: () => void;
+    const gate = new Promise<void>((resolve) => { releaseRead = resolve; });
+    const reopened = new HistoryTailCache({
+      ...first.store,
+      getTail: async (key) => {
+        await gate;
+        return first.store.getTail(key);
+      },
+    }, settingsStore(), 'cache');
+    reopened.setRecipientResolver(async () => 'rid1');
+
+    // Add an independent pending outline (no tail buffer exists yet).
+    reopened.captureOutline('b', 'orphan-outline', { sequences: [1], events: [encrypted(1)], frames: {} });
+
+    const inFlightRead = reopened.read('b', 'c1');
+    await Promise.resolve();
+    await reopened.clearAll();
+    releaseRead();
+    expect(await inFlightRead).toBeNull();
+    // Stale read must NOT repopulate buffer or re-persist on flushAll().
+    await reopened.flushAll();
+    expect(first.tails.size).toBe(0);
+    // Independent pendingOutline was cleared by clearAll().
+    reopened.capture('b', 'orphan-outline', range(1, 1), undefined, { start: true });
+    await reopened.flushAll();
+    expect(first.tails.get('b\u0000rid1\u0000orphan-outline')?.outline).toBeUndefined();
+  });
+
+  it('STORE-06: mutation arriving while a buffer is flushing is persisted by flushAll()', async () => {
+    const memory = memoryStore();
+    let releaseFirstPut!: () => void;
+    const gate = new Promise<void>((resolve) => { releaseFirstPut = resolve; });
+    let puts = 0;
+    const cache = new HistoryTailCache({
+      ...memory.store,
+      putTail: async (tail, meta) => {
+        puts += 1;
+        if (puts === 1) await gate;
+        await memory.store.putTail(tail, meta);
+      },
+    }, settingsStore(), 'cache');
+    cache.setRecipientResolver(async () => 'rid1');
+
+    cache.capture('b', 'c1', [encrypted(1)], undefined, { start: true });
+    const firstFlush = cache.flushAll();
+    for (let i = 0; i < 6; i += 1) await Promise.resolve();
+    // Event 2 arrives while snapshot A (event 1) is still being written to IDB.
+    cache.capture('b', 'c1', [encrypted(2)], undefined);
+    const secondFlush = cache.flushAll();
+    releaseFirstPut();
+    await Promise.all([firstFlush, secondFlush]);
+    expect(storedSequences(memory.tails, 'b\u0000rid1\u0000c1')).toEqual([1, 2]);
+  });
+
+  it('STORE-07 & STORE-08: stale wrap fetches after clearAll do not write back, retain preserves children & multi-recipient & cross-backend same ID, and wrap writes notify listeners', async () => {
+    const memory = memoryStore();
+    const wrapUsage = async () => {
+      let bytes = 0;
+      for (const entry of memory.wraps.values()) bytes += entry.key.length + JSON.stringify(entry.wrap).length;
+      return { count: memory.wraps.size, bytes };
+    };
+    const cache = new HistoryTailCache({ ...memory.store, wrapUsage }, settingsStore(), 'cache');
+    cache.setRecipientResolver(async () => 'rid1');
+    const listener = vi.fn();
+    cache.subscribe(listener);
+
+    const wrap = { rid: 'rid1', kemCt: 'k', wrapped: 'w' };
+    // Stale wrap fetch started before clearAll() must not write back after clearAll().
+    let releaseWrapFetch!: () => void;
+    const wrapGate = new Promise<void>((resolve) => { releaseWrapFetch = resolve; });
+    const fetcher = cache.wrapsFetcher('b1', async () => {
+      await wrapGate;
+      return { k1: wrap };
+    });
+    const pendingWrap = fetcher({ conversationId: 'c1', kids: ['k1'], rid: 'rid1' });
+    await Promise.resolve();
+    await cache.clearAll();
+    releaseWrapFetch();
+    await pendingWrap;
+    await vi.runAllTimersAsync();
+    expect(memory.wraps.size).toBe(0);
+
+    // Fresh wrap fetch persists and notifies usage subscribers.
+    listener.mockClear();
+    const freshFetcher = cache.wrapsFetcher('b1', async () => ({ k1: wrap }));
+    await freshFetcher({ conversationId: 'wrap-only', kids: ['k1'], rid: 'rid1' });
+    await vi.advanceTimersByTimeAsync(150);
+    expect(listener).toHaveBeenCalled();
+    const usage = await cache.usage();
+    expect(usage.conversations).toBe(0);
+    expect(usage.wraps).toBe(1);
+    expect(usage.bytes).toBeGreaterThan(0);
+
+    // Multi-recipient, child conversation, and cross-backend same conversationId isolation.
+    await memory.store.putWraps([
+      { key: 'b1\u0000rid1\u0000child-1\u0000k1', wrap },
+      { key: 'b1\u0000rid2\u0000child-1\u0000k1', wrap },
+      { key: 'b1\u0000rid1\u0000gone-child\u0000k1', wrap },
+      { key: 'b2\u0000rid1\u0000gone-child\u0000k1', wrap },
+    ]);
+    // Retain complete list including live child-1 and wrap-only, excluding gone-child on b1.
+    await cache.retainConversations('b1', new Set(['child-1', 'wrap-only']));
+    expect([...memory.wraps.keys()].sort()).toEqual([
+      'b1\u0000rid1\u0000child-1\u0000k1',
+      'b1\u0000rid1\u0000wrap-only\u0000k1',
+      'b1\u0000rid2\u0000child-1\u0000k1',
+      'b2\u0000rid1\u0000gone-child\u0000k1',
+    ]);
+  });
 });
