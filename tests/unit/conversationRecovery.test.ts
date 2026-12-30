@@ -630,4 +630,36 @@ describe('gap recovery backoff', () => {
       vi.useRealTimers();
     }
   });
+
+  it('SYNC-01: noteHasMore during an in-flight open() records the higher watermark and automatically catches up once open() settles, without replaying unopened conversations', async () => {
+    let releaseOpen!: () => void;
+    const openGate = new Promise<void>((resolve) => { releaseOpen = resolve; });
+    const fullJournal = [start, hello, world, event(4, 'message.delta', { turnId: 't', content: '!' })];
+    const replayBefore = vi.fn(async (_id: string, before: number) => {
+      await openGate;
+      const slice = fullJournal.filter((item) => item.sequence <= before);
+      return page(slice, false);
+    });
+    const replay = vi.fn(async (_id: string, after: number) => {
+      const slice = fullJournal.filter((item) => item.sequence > after);
+      return page(slice, false);
+    });
+    const recovery = new ConversationRecovery(replay, () => {}, () => {}, replayBefore);
+
+    // Unopened background conversation: noteHasMore must NOT trigger replay.
+    recovery.noteHasMore('bg', 'w', 10);
+    await Promise.resolve();
+    expect(replay).not.toHaveBeenCalled();
+
+    // Open 'c' with stale manifest highWater=2 while WS subscribe ACK arrives with hasMore=true, lastSequence=4.
+    const opening = recovery.open('c', 'w', { highWater: 2 });
+    recovery.noteHasMore('c', 'w', 4);
+    releaseOpen();
+    await opening;
+    // Allow the automatic catch-up recover() triggered in open().finally() to settle.
+    for (let i = 0; i < 8; i += 1) await Promise.resolve();
+
+    expect(replay).toHaveBeenCalledWith('c', 2, 500);
+    expect(recovery.get('c')?.appliedSequence).toBe(4);
+  });
 });

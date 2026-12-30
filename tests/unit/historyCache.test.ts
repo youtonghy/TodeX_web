@@ -359,8 +359,11 @@ describe('history tail cache and private conversations', () => {
     const reopened = new HistoryTailCache({
       ...first.store,
       getTail: async (key) => {
+        // Capture the stored tail BEFORE clearAll() wipes the backing store,
+        // then pause delivery until after clearAll() completes.
+        const snapshot = await first.store.getTail(key);
         await gate;
-        return first.store.getTail(key);
+        return snapshot;
       },
     }, settingsStore(), 'cache');
     reopened.setRecipientResolver(async () => 'rid1');
@@ -369,7 +372,7 @@ describe('history tail cache and private conversations', () => {
     reopened.captureOutline('b', 'orphan-outline', { sequences: [1], events: [encrypted(1)], frames: {} });
 
     const inFlightRead = reopened.read('b', 'c1');
-    await Promise.resolve();
+    for (let i = 0; i < 6; i += 1) await Promise.resolve();
     await reopened.clearAll();
     releaseRead();
     expect(await inFlightRead).toBeNull();
@@ -380,6 +383,103 @@ describe('history tail cache and private conversations', () => {
     reopened.capture('b', 'orphan-outline', range(1, 1), undefined, { start: true });
     await reopened.flushAll();
     expect(first.tails.get('b\u0000rid1\u0000orphan-outline')?.outline).toBeUndefined();
+  });
+
+  it('STORE-05: readOutline re-checks recipient id after async getTail and rejects stale rid', async () => {
+    const first = setup();
+    first.cache.capture('b', 'c1', range(1, 2), undefined, { start: true });
+    first.cache.captureOutline('b', 'c1', { sequences: [1], events: [encrypted(1)], frames: {} });
+    await first.cache.flushAll();
+
+    let currentRid = 'rid1';
+    let releaseRead!: () => void;
+    const gate = new Promise<void>((resolve) => { releaseRead = resolve; });
+    const reopened = new HistoryTailCache({
+      ...first.store,
+      getTail: async (key) => {
+        const snapshot = await first.store.getTail(key);
+        await gate;
+        return snapshot;
+      },
+    }, settingsStore(), 'cache');
+    reopened.setRecipientResolver(async () => currentRid);
+
+    const outlinePromise = reopened.readOutline('b', 'c1');
+    for (let i = 0; i < 6; i += 1) await Promise.resolve();
+    currentRid = 'rid2';
+    releaseRead();
+    expect(await outlinePromise).toBeNull();
+  });
+
+  it('STORE-06: 120+ rapid dirty evictions queue without dropping, fast reopen adopts unsaved events, and persistent failures back off cleanly', async () => {
+    const memory = memoryStore();
+    let activePuts = 0;
+    let peakPuts = 0;
+    const persistedIds = new Set<string>();
+    const cache = new HistoryTailCache({
+      ...memory.store,
+      putTail: async (tail, meta) => {
+        activePuts += 1;
+        peakPuts = Math.max(peakPuts, activePuts);
+        await Promise.resolve();
+        try {
+          persistedIds.add(meta.conversationId);
+          await memory.store.putTail(tail, meta);
+        } finally {
+          activePuts -= 1;
+        }
+      },
+    }, settingsStore(), 'cache');
+    cache.setRecipientResolver(async () => 'rid1');
+
+    // Capture 125 dirty conversations (> MAX_BUFFERS + 16), triggering 25 evictions.
+    for (let i = 0; i < 125; i += 1) {
+      vi.setSystemTime(10_000 + i);
+      cache.capture('b', `bulk-${i}`, range(1, 1), undefined, { start: true });
+    }
+    await cache.flushAll();
+    // Every single one of the 125 dirty buffers was flushed (zero silent drops past 16).
+    expect(persistedIds.size).toBe(125);
+
+    // Fast reopen of an evicted dirty buffer adopts its unsaved events instead of losing them.
+    const mem2 = memoryStore();
+    let releaseSlow!: () => void;
+    const slowGate = new Promise<void>((resolve) => { releaseSlow = resolve; });
+    const cache2 = new HistoryTailCache({
+      ...mem2.store,
+      putTail: async (tail, meta) => {
+        if (meta.conversationId === 'reopen-0') await slowGate;
+        await mem2.store.putTail(tail, meta);
+      },
+    }, settingsStore(), 'cache');
+    cache2.setRecipientResolver(async () => 'rid1');
+    for (let i = 0; i < HISTORY_CACHE_MAX_CONVERSATIONS; i += 1) {
+      vi.setSystemTime(20_000 + i);
+      cache2.capture('b', `reopen-${i}`, range(1, i === 0 ? 2 : 1), undefined, { start: true });
+    }
+    // Evict reopen-0 (has unsaved events [1, 2]) while putTail is paused, then immediately reopen with event 3.
+    vi.setSystemTime(30_000);
+    cache2.capture('b', 'reopen-extra', range(1, 1), undefined, { start: true });
+    vi.setSystemTime(30_001);
+    cache2.capture('b', 'reopen-0', [encrypted(3)], undefined, { start: true });
+    releaseSlow();
+    await cache2.flushAll();
+    expect(storedSequences(mem2.tails, 'b\u0000rid1\u0000reopen-0')).toEqual([1, 2, 3]);
+
+    // Persistent write failure caps auto-retries instead of spinning every 5s forever.
+    let failCount = 0;
+    const failingCache = new HistoryTailCache({
+      ...memoryStore().store,
+      putTail: async () => {
+        failCount += 1;
+        throw new Error('quota exceeded');
+      },
+    }, settingsStore(), 'cache');
+    failingCache.setRecipientResolver(async () => 'rid1');
+    failingCache.capture('b', 'failing', range(1, 1), undefined, { start: true });
+    // Advance well past 5s + 5s + 10s + 20s + 100s; auto-retries must stop after initial + 3 retries = 4 attempts.
+    await vi.advanceTimersByTimeAsync(150_000);
+    expect(failCount).toBe(4);
   });
 
   it('STORE-06: mutation arriving while a buffer is flushing is persisted by flushAll()', async () => {
@@ -462,5 +562,21 @@ describe('history tail cache and private conversations', () => {
       'b1\u0000rid2\u0000child-1\u0000k1',
       'b2\u0000rid1\u0000gone-child\u0000k1',
     ]);
+
+    // First-time wrap fetch (no prior local buffer/tail/wrap) racing with retainConversations
+    // for a removed conversation must NOT write back after retainConversations completes.
+    let releaseFirstWrap!: () => void;
+    const firstWrapGate = new Promise<void>((resolve) => { releaseFirstWrap = resolve; });
+    const firstWrapFetcher = cache.wrapsFetcher('b1', async () => {
+      await firstWrapGate;
+      return { k1: wrap };
+    });
+    const inFlightFirstWrap = firstWrapFetcher({ conversationId: 'brand-new-deleted', kids: ['k1'], rid: 'rid1' });
+    for (let i = 0; i < 4; i += 1) await Promise.resolve();
+    await cache.retainConversations('b1', new Set(['child-1', 'wrap-only']));
+    releaseFirstWrap();
+    await inFlightFirstWrap;
+    await vi.advanceTimersByTimeAsync(150);
+    expect(memory.wraps.has('b1\u0000rid1\u0000brand-new-deleted\u0000k1')).toBe(false);
   });
 });

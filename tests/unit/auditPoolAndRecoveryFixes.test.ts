@@ -12,7 +12,7 @@ import {
 import { RequestCache } from '../../src/renderer/session/store/requestCache';
 import { mergeManifestConversations, type ConversationRecord, type TimelineEntry, type WorkspaceRecord } from '../../src/renderer/session/helpers';
 import { buildWorkspaceById, ownerBackendId } from '../../src/renderer/session/backendRouting';
-import { groupAttachmentRefillRanges } from '../../src/renderer/session/sentAttachments';
+import { groupAttachmentRefillRanges, isAttachmentPayloadUnreadable } from '../../src/renderer/session/sentAttachments';
 
 const row = (id: string, conversationId: string, at: number): TimelineEntry => ({
   id,
@@ -270,5 +270,13 @@ describe('CONV-04: groupAttachmentRefillRanges batches dense targets and splits 
         ],
       },
     ]);
+  });
+
+  it('recognizes detailLocked, detailCorrupt, and raw $enc payloads as unreadable so retries stay enabled', () => {
+    expect(isAttachmentPayloadUnreadable({ role: 'user', detailLocked: true })).toBe(true);
+    expect(isAttachmentPayloadUnreadable({ role: 'user', detailLocked: true, detailCorrupt: true })).toBe(true);
+    expect(isAttachmentPayloadUnreadable({ role: 'user', $enc: { v: 1, kid: 'k1', ct: 'abc' } })).toBe(true);
+    expect(isAttachmentPayloadUnreadable({ role: 'user', text: 'hello' })).toBe(false);
+    expect(isAttachmentPayloadUnreadable(null)).toBe(false);
   });
 });
