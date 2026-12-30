@@ -25,7 +25,7 @@ function render(provider = 'codex', readonly = false, missingCapabilities = fals
   const session = withStores({
     activeConversation: { id: 'c', workspaceId: 'w', provider, title: 'Test', mode: 'implement' },
     activeWorkspace: { id: 'w', path: '/tmp', ...(readonly ? { sandboxMode: 'read-only' } : {}) },
-    connectionState: 'open', recoveringConversations: {}, openStatusByConversation: {}, settings: {}, timeline, pendingRequests: [], conversations: [], usageRecords: [], modelCatalog: [],
+    connectionState: 'open', recoveringConversations: {}, openStatusByConversation: {}, settings: {}, settingsForBackend(this: { settings: unknown }) { return this.settings; }, backendLinkStatus: {}, timeline, pendingRequests: [], conversations: [], usageRecords: [], modelCatalog: [],
     v2Providers: [{ id: provider, available: true, profiles: [], models: [], capabilities: { permissionConfig: { modes: modes ?? (provider === 'pi' ? ['full-access'] : ['ask', 'auto', 'full-access']), defaultMode: provider === 'pi' ? 'full-access' : 'ask', supportsPlan: provider === 'codex' } } }],
     applyConversationPermissionMode: vi.fn(async () => true), applyConversationWorkMode: vi.fn(async () => true),
     resolvePermissionMode: (conversation: never, workspace: never) => conversationPermissionMode(conversation, workspace, session.v2Providers),
