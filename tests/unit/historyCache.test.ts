@@ -216,4 +216,136 @@ describe('history tail cache and private conversations', () => {
     expect(tails.size).toBe(0);
     expect(await cache.read('b', 'c')).toBeNull();
   });
+
+  it('STORE-05: deduplicates concurrent read() and readOutline(), serves active outline from memory, and touches metadata without re-stringifying', async () => {
+    const first = setup();
+    first.cache.capture('b', 'c', range(1, 3), undefined, { start: true });
+    first.cache.captureOutline('b', 'c', { sequences: [1, 3], events: [encrypted(1), encrypted(3)], frames: {} });
+    await first.cache.flushAll();
+
+    const getTailSpy = vi.fn(first.store.getTail);
+    const touchSpy = vi.fn(async (key: string, usedAt: number) => {
+      const existing = first.metas.get(key);
+      if (existing) first.metas.set(key, { ...existing, usedAt });
+    });
+    const putMetaSpy = vi.fn(first.store.putTailMeta);
+    const wrappedStore: HistoryCacheStore = {
+      ...first.store,
+      getTail: getTailSpy,
+      touchTailMeta: touchSpy,
+      putTailMeta: putMetaSpy,
+    };
+    const reopened = new HistoryTailCache(wrappedStore, settingsStore(), 'cache');
+    reopened.setRecipientResolver(async () => 'rid1');
+
+    // Concurrent cold read() + readOutline() share a single IDB getTail() call.
+    const [tail, outline] = await Promise.all([
+      reopened.read('b', 'c'),
+      reopened.readOutline('b', 'c'),
+    ]);
+    expect(tail?.events.map((e) => e.sequence)).toEqual([1, 2, 3]);
+    expect(outline?.sequences).toEqual([1, 3]);
+    expect(getTailSpy).toHaveBeenCalledTimes(1);
+    expect(touchSpy).toHaveBeenCalledTimes(1);
+    expect(putMetaSpy).toHaveBeenCalledTimes(0);
+
+    // Subsequent readOutline() hits the active in-memory buffer with zero IDB reads.
+    const cachedOutline = await reopened.readOutline('b', 'c');
+    expect(cachedOutline?.sequences).toEqual([1, 3]);
+    expect(getTailSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('STORE-06: async eviction immediately removes oldest buffer and never drops a re-created buffer with the same key', async () => {
+    const memory = memoryStore();
+    let releaseSlowPut!: () => void;
+    const slowPutGate = new Promise<void>((resolve) => { releaseSlowPut = resolve; });
+    let slowOnce = true;
+    const putTail = vi.fn(async (tail: StoredHistoryTail, meta: HistoryTailMeta) => {
+      if (slowOnce && tail.key.endsWith('\u0000c0')) {
+        slowOnce = false;
+        await slowPutGate;
+      }
+      await memory.store.putTail(tail, meta);
+    });
+    const cache = new HistoryTailCache({ ...memory.store, putTail }, settingsStore(), 'cache');
+    cache.setRecipientResolver(async () => 'rid1');
+
+    // Fill MAX_BUFFERS (100) dirty buffers.
+    for (let i = 0; i < HISTORY_CACHE_MAX_CONVERSATIONS; i += 1) {
+      vi.setSystemTime(10_000 + i);
+      cache.capture('b', `c${i}`, range(1, 1), undefined, { start: true });
+    }
+    // Opening 2 more conversations while c0's eviction flush is still pending must
+    // evict c0 then c1 (not c0 twice).
+    vi.setSystemTime(20_000);
+    cache.capture('b', 'c100', range(1, 1), undefined, { start: true });
+    vi.setSystemTime(20_001);
+    cache.capture('b', 'c101', range(1, 1), undefined, { start: true });
+    for (let tick = 0; tick < 6; tick += 1) await Promise.resolve();
+
+    const flushedKeysBeforeRelease = putTail.mock.calls.map(([tail]) => tail.key);
+    expect(flushedKeysBeforeRelease).toContain('b\u0000rid1\u0000c0');
+    expect(flushedKeysBeforeRelease).toContain('b\u0000rid1\u0000c1');
+
+    // Re-open c0 while its old eviction flush is still paused in putTail;
+    // releasing the old flush must NOT overwrite or drop the newer c0 buffer.
+    vi.setSystemTime(20_002);
+    cache.capture('b', 'c0', range(1, 2), undefined, { start: true });
+    releaseSlowPut();
+    vi.setSystemTime(30_000);
+    await cache.flushAll();
+    expect(storedSequences(memory.tails, 'b\u0000rid1\u0000c0')).toEqual([1, 2]);
+  });
+
+  it('STORE-07 & STORE-08: retainConversations batches scans/deletes, prunes orphaned wraps, and usage includes wrap bytes', async () => {
+    const memory = memoryStore();
+    const listMetaSpy = vi.fn(memory.store.listTailMeta);
+    const listWrapsSpy = vi.fn(memory.store.listWrapKeys);
+    const deleteTailsSpy = vi.fn(memory.store.deleteTails);
+    const deleteWrapsSpy = vi.fn(memory.store.deleteWraps);
+    const wrapUsage = async () => {
+      let bytes = 0;
+      for (const entry of memory.wraps.values()) bytes += entry.key.length + JSON.stringify(entry.wrap).length;
+      return { count: memory.wraps.size, bytes };
+    };
+    const cache = new HistoryTailCache({
+      ...memory.store,
+      listTailMeta: listMetaSpy,
+      listWrapKeys: listWrapsSpy,
+      deleteTails: deleteTailsSpy,
+      deleteWraps: deleteWrapsSpy,
+      wrapUsage,
+    }, settingsStore(), 'cache');
+    cache.setRecipientResolver(async () => 'rid1');
+
+    for (const cid of ['c1', 'c2', 'c3', 'c4']) {
+      cache.capture('b', cid, range(1, 1), undefined, { start: true });
+    }
+    await cache.flushAll();
+    const wrap = { rid: 'rid1', kemCt: 'kem-data', wrapped: 'wrapped-dek' };
+    // Add wraps for c1..c4 PLUS an orphaned wrap for c-orphan (whose tail was already evicted).
+    await memory.store.putWraps(['c1', 'c2', 'c3', 'c4', 'c-orphan'].map((cid) => ({
+      key: `b\u0000rid1\u0000${cid}\u0000k1`,
+      wrap,
+    })));
+
+    const beforeUsage = await cache.usage();
+    expect(beforeUsage.wraps).toBe(5);
+    expect(beforeUsage.wrapBytes).toBeGreaterThan(0);
+    expect(beforeUsage.bytes).toBe(beforeUsage.tailBytes + beforeUsage.wrapBytes);
+
+    listMetaSpy.mockClear();
+    listWrapsSpy.mockClear();
+    deleteTailsSpy.mockClear();
+    deleteWrapsSpy.mockClear();
+
+    // Retain only c1: c2, c3, c4 tails + wraps AND c-orphan wrap are deleted in one batch.
+    await cache.retainConversations('b', new Set(['c1']));
+    expect(listMetaSpy).toHaveBeenCalledTimes(1);
+    expect(listWrapsSpy).toHaveBeenCalledTimes(1);
+    expect(deleteTailsSpy).toHaveBeenCalledTimes(1);
+    expect(deleteWrapsSpy).toHaveBeenCalledTimes(1);
+    expect([...memory.tails.keys()]).toEqual(['b\u0000rid1\u0000c1']);
+    expect([...memory.wraps.keys()]).toEqual(['b\u0000rid1\u0000c1\u0000k1']);
+  });
 });
