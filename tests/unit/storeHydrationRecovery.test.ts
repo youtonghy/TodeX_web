@@ -193,12 +193,17 @@ it('POOL-04: initial load failure settling after a newer refresh succeeds does n
   });
   expect(listCalls).toBeGreaterThanOrEqual(2);
   expect(session.conversations.some((c) => c.v2ConversationId === 'c-fresh')).toBe(true);
+  expect(session.v2Conversations.some((c) => c.id === 'c-fresh')).toBe(true);
+  expect(session.directorySyncStatus).toBe('ready');
 
-  // Now initial load A finally rejects — it MUST NOT wipe B's confirmed manifests!
+  // Now initial load A finally rejects — it MUST NOT wipe B's confirmed manifests
+  // or leave directorySyncStatus stuck in 'loading'!
   await act(async () => {
     rejectInitialList(new Error('stale initial timeout'));
     for (let i = 0; i < 8; i += 1) await Promise.resolve();
   });
   expect(session.conversations.some((c) => c.v2ConversationId === 'c-fresh')).toBe(true);
+  expect(session.v2Conversations.some((c) => c.id === 'c-fresh')).toBe(true);
+  expect(session.directorySyncStatus).toBe('ready');
   vi.unstubAllGlobals();
 });

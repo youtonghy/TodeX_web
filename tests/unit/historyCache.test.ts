@@ -441,14 +441,20 @@ describe('history tail cache and private conversations', () => {
     // Every single one of the 125 dirty buffers was flushed (zero silent drops past 16).
     expect(persistedIds.size).toBe(125);
 
-    // Fast reopen of an evicted dirty buffer adopts its unsaved events instead of losing them.
+    // Fast reopen of an evicted dirty buffer WHILE ITS FLUSH IS ACTUALLY BLOCKED
+    // INSIDE putTail() (so evicted.dirty is already false!) still adopts [1, 2]
+    // before adding event 3, never losing [1, 2].
     const mem2 = memoryStore();
     let releaseSlow!: () => void;
     const slowGate = new Promise<void>((resolve) => { releaseSlow = resolve; });
+    let enteredSlowPut = false;
     const cache2 = new HistoryTailCache({
       ...mem2.store,
       putTail: async (tail, meta) => {
-        if (meta.conversationId === 'reopen-0') await slowGate;
+        if (meta.conversationId === 'reopen-0' && tail.events.length === 2) {
+          enteredSlowPut = true;
+          await slowGate;
+        }
         await mem2.store.putTail(tail, meta);
       },
     }, settingsStore(), 'cache');
@@ -457,14 +463,54 @@ describe('history tail cache and private conversations', () => {
       vi.setSystemTime(20_000 + i);
       cache2.capture('b', `reopen-${i}`, range(1, i === 0 ? 2 : 1), undefined, { start: true });
     }
-    // Evict reopen-0 (has unsaved events [1, 2]) while putTail is paused, then immediately reopen with event 3.
+    // Evict reopen-0 (unsaved [1, 2]) and let flushBuffer advance all the way into putTail().
     vi.setSystemTime(30_000);
     cache2.capture('b', 'reopen-extra', range(1, 1), undefined, { start: true });
+    for (let i = 0; i < 10 && !enteredSlowPut; i += 1) await Promise.resolve();
+    expect(enteredSlowPut).toBe(true);
+    // Now reopen reopen-0 with event 3 while putTail([1, 2]) is still suspended.
     vi.setSystemTime(30_001);
     cache2.capture('b', 'reopen-0', [encrypted(3)], undefined, { start: true });
     releaseSlow();
     await cache2.flushAll();
     expect(storedSequences(mem2.tails, 'b\u0000rid1\u0000reopen-0')).toEqual([1, 2, 3]);
+
+    // Evicted buffer whose first putTail fails is retained and retried with bounded backoff.
+    const mem3 = memoryStore();
+    let evictedAttempts = 0;
+    let evictedPersisted = false;
+    const cache3 = new HistoryTailCache({
+      ...mem3.store,
+      putTail: async (tail, meta) => {
+        if (meta.conversationId === 'evict-retry-0') {
+          evictedAttempts += 1;
+          if (evictedAttempts === 1) throw new Error('transient idb error');
+          evictedPersisted = true;
+        }
+        await mem3.store.putTail(tail, meta);
+      },
+    }, settingsStore(), 'cache');
+    cache3.setRecipientResolver(async () => 'rid1');
+    for (let i = 0; i < HISTORY_CACHE_MAX_CONVERSATIONS; i += 1) {
+      vi.setSystemTime(40_000 + i);
+      cache3.capture('b', `evict-retry-${i}`, range(1, 1), undefined, { start: true });
+    }
+    vi.setSystemTime(50_000);
+    cache3.capture('b', 'evict-retry-extra', range(1, 1), undefined, { start: true });
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(evictedAttempts).toBe(2);
+    expect(evictedPersisted).toBe(true);
+
+    // Missing recipient applies bounded backoff instead of spinning every 5s forever.
+    let ridLookups = 0;
+    const noRidCache = new HistoryTailCache(memoryStore().store, settingsStore(), 'cache');
+    noRidCache.setRecipientResolver(async () => {
+      ridLookups += 1;
+      return undefined;
+    });
+    noRidCache.capture('b', 'no-rid', range(1, 1), undefined, { start: true });
+    await vi.advanceTimersByTimeAsync(150_000);
+    expect(ridLookups).toBe(4);
 
     // Persistent write failure caps auto-retries instead of spinning every 5s forever.
     let failCount = 0;
@@ -578,5 +624,58 @@ describe('history tail cache and private conversations', () => {
     await inFlightFirstWrap;
     await vi.advanceTimersByTimeAsync(150);
     expect(memory.wraps.has('b1\u0000rid1\u0000brand-new-deleted\u0000k1')).toBe(false);
+  });
+
+  it('STORE-07: cold read() racing with retainConversations() during blocked metadata scan does not resurrect a removed buffer', async () => {
+    const first = setup();
+    first.cache.capture('b1', 'c-gone', range(1, 2), undefined, { start: true });
+    first.cache.capture('b1', 'c-keep', range(1, 2), undefined, { start: true });
+    await first.cache.flushAll();
+
+    let releaseMetaScan!: () => void;
+    const metaScanGate = new Promise<void>((resolve) => { releaseMetaScan = resolve; });
+    let releaseColdRead!: () => void;
+    const coldReadGate = new Promise<void>((resolve) => { releaseColdRead = resolve; });
+    let metaScanStarted = false;
+    let coldReadStarted = false;
+
+    const reopened = new HistoryTailCache({
+      ...first.store,
+      listTailMeta: async () => {
+        metaScanStarted = true;
+        const metas = await first.store.listTailMeta();
+        await metaScanGate;
+        return metas;
+      },
+      getTail: async (key) => {
+        coldReadStarted = true;
+        const tail = await first.store.getTail(key);
+        await coldReadGate;
+        return tail;
+      },
+    }, settingsStore(), 'cache');
+    reopened.setRecipientResolver(async () => 'rid1');
+
+    // Start retainConversations (paused inside listTailMeta) AND a cold read for c-gone.
+    const retainPromise = reopened.retainConversations('b1', new Set(['c-keep']));
+    for (let i = 0; i < 6 && !metaScanStarted; i += 1) await Promise.resolve();
+    expect(metaScanStarted).toBe(true);
+
+    const coldReadPromise = reopened.read('b1', 'c-gone');
+    for (let i = 0; i < 6 && !coldReadStarted; i += 1) await Promise.resolve();
+    expect(coldReadStarted).toBe(true);
+
+    // Cold read returns while retainConversations is still paused in listTailMeta.
+    releaseColdRead();
+    await coldReadPromise;
+    // Now retainConversations finishes its scan + delete: any active buffer created during
+    // the scan MUST be dropped and never re-persisted on flushAll().
+    releaseMetaScan();
+    await retainPromise;
+
+    reopened.capture('b1', 'c-gone', [encrypted(3)], undefined);
+    await reopened.flushAll();
+    expect(first.tails.has('b1\u0000rid1\u0000c-gone')).toBe(false);
+    expect(first.tails.has('b1\u0000rid1\u0000c-keep')).toBe(true);
   });
 });
