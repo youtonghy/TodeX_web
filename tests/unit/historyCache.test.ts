@@ -501,6 +501,49 @@ describe('history tail cache and private conversations', () => {
     expect(evictedAttempts).toBe(2);
     expect(evictedPersisted).toBe(true);
 
+    // Discarding an evicted buffer during its backoff wait (via same-key fast reopen
+    // or forgetConversation/clearAll) immediately removes it from evicting/evictionQueue
+    // and cancels its retry timer with no retained references.
+    const memBackoff = memoryStore();
+    let failBackoffFirst = true;
+    const cacheBackoff = new HistoryTailCache({
+      ...memBackoff.store,
+      putTail: async (tail, meta) => {
+        if (meta.conversationId === 'backoff-0' && failBackoffFirst) {
+          failBackoffFirst = false;
+          throw new Error('transient backoff failure');
+        }
+        await memBackoff.store.putTail(tail, meta);
+      },
+    }, settingsStore(), 'cache');
+    cacheBackoff.setRecipientResolver(async () => 'rid1');
+    for (let i = 0; i < HISTORY_CACHE_MAX_CONVERSATIONS; i += 1) {
+      vi.setSystemTime(60_000 + i);
+      cacheBackoff.capture('b', `backoff-${i}`, range(1, 1), undefined, { start: true });
+    }
+    vi.setSystemTime(70_000);
+    cacheBackoff.capture('b', 'backoff-extra', range(1, 1), undefined, { start: true });
+    // Let the first eviction attempt fail and enter the 5s backoff timer.
+    for (let i = 0; i < 8; i += 1) await Promise.resolve();
+    const internalBackoff = cacheBackoff as unknown as { evicting: Set<unknown>; evictionQueue: unknown[] };
+    expect(internalBackoff.evicting.size).toBe(1);
+    const [oldEvictedBackoff0] = [...internalBackoff.evicting];
+    // Reopen backoff-0 during its backoff wait: adopts [1], adds [2], and immediately removes oldBackoff0 from evicting/evictionQueue.
+    vi.setSystemTime(70_001);
+    cacheBackoff.capture('b', 'backoff-0', [encrypted(2)], undefined, { start: true });
+    expect(internalBackoff.evicting.has(oldEvictedBackoff0)).toBe(false);
+    expect(internalBackoff.evictionQueue.includes(oldEvictedBackoff0)).toBe(false);
+    await cacheBackoff.flushAll();
+    expect(storedSequences(memBackoff.tails, 'b\u0000rid1\u0000backoff-0')).toEqual([1, 2]);
+    // Also verify clearAll() during a fresh backoff wait synchronously empties evicting & evictionQueue.
+    failBackoffFirst = true;
+    vi.setSystemTime(80_000);
+    cacheBackoff.capture('b', 'backoff-clear-trigger', range(1, 1), undefined, { start: true });
+    for (let i = 0; i < 8; i += 1) await Promise.resolve();
+    await cacheBackoff.clearAll();
+    expect(internalBackoff.evicting.size).toBe(0);
+    expect(internalBackoff.evictionQueue.length).toBe(0);
+
     // Missing recipient applies bounded backoff instead of spinning every 5s forever.
     let ridLookups = 0;
     const noRidCache = new HistoryTailCache(memoryStore().store, settingsStore(), 'cache');
