@@ -571,6 +571,78 @@ describe('history tail cache and private conversations', () => {
     expect(failCount).toBe(4);
   });
 
+  it('STORE-06: discarding 4 in-flight eviction flushes before flushAll() keeps eviction concurrency <= 4 and retries failed 5th eviction', async () => {
+    const memory = memoryStore();
+    const gates: Array<() => void> = [];
+    let activeEvictedPuts = 0;
+    let peakEvictedPuts = 0;
+    let fifthAttempts = 0;
+    let fifthPersisted = false;
+    const evictedIds = new Set(['ev-0', 'ev-1', 'ev-2', 'ev-3', 'ev-4']);
+
+    const cache = new HistoryTailCache({
+      ...memory.store,
+      putTail: async (tail, meta) => {
+        if (evictedIds.has(meta.conversationId)) {
+          activeEvictedPuts += 1;
+          peakEvictedPuts = Math.max(peakEvictedPuts, activeEvictedPuts);
+          try {
+            if (meta.conversationId !== 'ev-4') {
+              await new Promise<void>((resolve) => { gates.push(resolve); });
+            } else {
+              fifthAttempts += 1;
+              if (fifthAttempts === 1) throw new Error('transient 5th eviction failure');
+              fifthPersisted = true;
+            }
+            await memory.store.putTail(tail, meta);
+          } finally {
+            activeEvictedPuts -= 1;
+          }
+          return;
+        }
+        await memory.store.putTail(tail, meta);
+      },
+    }, settingsStore(), 'cache');
+    cache.setRecipientResolver(async () => 'rid1');
+
+    // Fill 100 active buffers, then evict ev-0..ev-4 (5 dirty buffers):
+    // ev-0..ev-3 block in putTail, ev-4 waits in evictionQueue.
+    for (let i = 0; i < HISTORY_CACHE_MAX_CONVERSATIONS; i += 1) {
+      vi.setSystemTime(10_000 + i);
+      cache.capture('b', `ev-${i}`, range(1, 1), undefined, { start: true });
+    }
+    for (let i = 0; i < 5; i += 1) {
+      vi.setSystemTime(20_000 + i);
+      cache.capture('b', `new-${i}`, range(1, 1), undefined, { start: true });
+    }
+    for (let i = 0; i < 12 && gates.length < 4; i += 1) await Promise.resolve();
+    expect(gates.length).toBe(4);
+    expect(peakEvictedPuts).toBe(4);
+
+    // Discard all 4 in-flight evicted buffers while they are still blocked in putTail(),
+    // leaving ev-4 queued behind them.
+    for (const cid of ['ev-0', 'ev-1', 'ev-2', 'ev-3']) {
+      void cache.forgetConversation('b', cid);
+    }
+    // Calling flushAll() while ev-0..ev-3 are still blocked MUST NOT start ev-4 early
+    // (eviction concurrency must stay <= 4).
+    const flushing = cache.flushAll();
+    for (let i = 0; i < 10; i += 1) await Promise.resolve();
+    expect(peakEvictedPuts).toBe(4);
+    expect(fifthAttempts).toBe(0);
+
+    // Release ev-0..ev-3: ev-4 runs via pumpEvictionQueue, fails once, and retains its backoff retry.
+    for (const release of gates.splice(0, gates.length)) release();
+    await flushing;
+    expect(peakEvictedPuts).toBe(4);
+    expect(fifthAttempts).toBeGreaterThanOrEqual(1);
+
+    // Advance timers so ev-4's bounded backoff retry completes and persists.
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(fifthPersisted).toBe(true);
+    expect(peakEvictedPuts).toBe(4);
+  });
+
   it('STORE-06: mutation arriving while a buffer is flushing is persisted by flushAll()', async () => {
     const memory = memoryStore();
     let releaseFirstPut!: () => void;
