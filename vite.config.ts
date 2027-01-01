@@ -4,9 +4,10 @@ import tailwindcss from '@tailwindcss/vite';
 import { defineConfig, type Plugin } from 'vite';
 import { boardUiAliases, boardUiDependencies } from './boardui.config.ts';
 import { createReleaseCatalogHandler } from './server/releases.ts';
+import { resolveBuildMetadata } from './scripts/build-metadata.ts';
 
 const webRoot = import.meta.dirname;
-const buildVersion = process.env.TODEX_BUILD_VERSION?.trim() || 'DEV0.0.0';
+const buildMeta = resolveBuildMetadata({ cwd: webRoot });
 
 // Serves the same /api/releases catalog as the production Node server so
 // `pnpm dev` exercises the live downloads flow.
@@ -20,7 +21,10 @@ const releasesApi: Plugin = {
 
 export default defineConfig({
   define: {
-    __TODEX_BUILD_VERSION__: JSON.stringify(buildVersion),
+    __TODEX_BUILD_VERSION__: JSON.stringify(buildMeta.version),
+    __TODEX_BUILD_DATE__: JSON.stringify(buildMeta.date),
+    __TODEX_BUILD_BRANCH__: JSON.stringify(buildMeta.branch),
+    __TODEX_BUILD_COMMIT__: JSON.stringify(buildMeta.commit),
   },
   plugins: [react(), tailwindcss(), releasesApi],
   resolve: {

@@ -36,6 +36,7 @@ jobs:
             exit 1
           fi
           echo "version=${INPUT_VERSION#v}" >> "$GITHUB_OUTPUT"
+          echo "build_date=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
 
       - name: Check out TodeX_web
         uses: actions/checkout@v6
@@ -93,6 +94,9 @@ jobs:
           platforms: linux/amd64,linux/arm64
           build-args: |
             TODEX_BUILD_VERSION=${{ steps.version.outputs.version }}
+            TODEX_BUILD_DATE=${{ steps.version.outputs.build_date }}
+            TODEX_BUILD_BRANCH=${{ github.ref_name }}
+            TODEX_BUILD_COMMIT=${{ github.sha }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: |
             org.opencontainers.image.version=${{ steps.version.outputs.version }}

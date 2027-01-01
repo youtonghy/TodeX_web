@@ -10,3 +10,6 @@ services:
         todexboardui: ${TODEX_BOARDUI_DIR:-../TodeX_boardui}
       args:
         TODEX_BUILD_VERSION: ${TODEX_BUILD_VERSION:-DEV0.0.0}
+        TODEX_BUILD_DATE: ${TODEX_BUILD_DATE:-}
+        TODEX_BUILD_BRANCH: ${TODEX_BUILD_BRANCH:-}
+        TODEX_BUILD_COMMIT: ${TODEX_BUILD_COMMIT:-}

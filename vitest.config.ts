@@ -13,6 +13,9 @@ const webStorageOff = process.allowedNodeEnvironmentFlags.has('--experimental-we
 export default defineConfig({
   define: {
     __TODEX_BUILD_VERSION__: JSON.stringify('DEV0.0.0'),
+    __TODEX_BUILD_DATE__: JSON.stringify('2026-10-20'),
+    __TODEX_BUILD_BRANCH__: JSON.stringify('main'),
+    __TODEX_BUILD_COMMIT__: JSON.stringify('a1b2c3d'),
   },
   resolve: {
     alias: {

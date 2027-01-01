@@ -37,7 +37,13 @@ COPY --from=todexboardui src /build/TodeX_boardui/src
 FROM deps AS build
 COPY . .
 ARG TODEX_BUILD_VERSION=DEV0.0.0
-ENV TODEX_BUILD_VERSION=$TODEX_BUILD_VERSION
+ARG TODEX_BUILD_DATE=""
+ARG TODEX_BUILD_BRANCH=""
+ARG TODEX_BUILD_COMMIT=""
+ENV TODEX_BUILD_VERSION=$TODEX_BUILD_VERSION \
+    TODEX_BUILD_DATE=$TODEX_BUILD_DATE \
+    TODEX_BUILD_BRANCH=$TODEX_BUILD_BRANCH \
+    TODEX_BUILD_COMMIT=$TODEX_BUILD_COMMIT
 RUN pnpm lint && pnpm typecheck && pnpm build
 
 # The server needs only express, compression and helmet; client libraries are
