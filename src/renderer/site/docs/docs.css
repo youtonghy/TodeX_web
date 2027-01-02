@@ -76,6 +76,7 @@
 .docs-search:focus-within { border-color: #c9b8ad; background: #fff; }
 .docs-search input { flex: 1; min-width: 0; border: 0; background: none; font: inherit; font-size: 12.5px; color: #2c3a45; outline: none; }
 .docs-search input::placeholder { color: #9aa49e; }
+.docs-search input:focus:not(:read-only)::placeholder { color: transparent; opacity: 0; }
 .docs-search input::-webkit-search-cancel-button { display: none; }
 .docs-search kbd { font: 10px "SFMono-Regular", Consolas, monospace; color: #98a19b; border: 1px solid #dde2da; border-bottom-width: 2px; border-radius: 4px; padding: 1px 5px; background: #fff; }
 
