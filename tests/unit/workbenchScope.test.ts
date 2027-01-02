@@ -88,13 +88,13 @@ async function addTerminal() {
 
 it('isolates new conversations and restores each conversation’s tabs and file targets', async () => {
   await render('a');
-  await open('files', { filePath: '/workspace/shot.png' });
+  await open('file-preview', { filePath: '/workspace/shot.png' });
   await addTerminal();
-  expect(tabButton('文件')).toBeTruthy();
+  expect(tabButton('文件预览')).toBeTruthy();
   expect(tabButton('终端')).toBeTruthy();
   const storedA = disk.get(tabsKey(scope('a')));
   expect(storedA).toEqual(expect.objectContaining({ items: expect.arrayContaining([
-    expect.objectContaining({ type: 'files', target: { filePath: '/workspace/shot.png' } }),
+    expect.objectContaining({ type: 'file-preview', target: { filePath: '/workspace/shot.png' } }),
     expect.objectContaining({ type: 'terminal' }),
   ]) }));
   await render('b');
@@ -102,7 +102,7 @@ it('isolates new conversations and restores each conversation’s tabs and file 
   expect(container.querySelector('img')).toBeNull();
   expect(disk.get(tabsKey(scope('a')))).toEqual(storedA);
   await render('a');
-  expect(tabButton('文件')).toBeTruthy();
+  expect(tabButton('文件预览')).toBeTruthy();
   expect(tabButton('终端')).toBeTruthy();
   expect(container.querySelector('img')?.alt).toBe('shot.png');
 });
@@ -110,7 +110,7 @@ it('isolates new conversations and restores each conversation’s tabs and file 
 it('drops stored tabs of the removed browser type on restore', async () => {
   disk.set(tabsKey(scope('a')), { items: [
     { id: 'old-browser', type: 'browser', title: '浏览器 1', target: { url: 'http://127.0.0.1:8080/preview' } },
-    { id: 'kept-file', type: 'files', title: '文件 1', target: { filePath: '/workspace/shot.png' } },
+    { id: 'kept-file', type: 'file-preview', title: 'shot.png', target: { filePath: '/workspace/shot.png' } },
   ], activeId: 'old-browser' });
   await render('a');
   expect(tabButton('浏览器')).toBeUndefined();
@@ -152,7 +152,7 @@ it('does not share tabs across different workspaces even in workspace-sharing mo
 it('disables adding tabs until delayed stored tabs have finished restoring', async () => {
   let resolve!: (value: unknown) => void;
   const pending = new Promise<unknown>(yes => { resolve = yes; });
-  const saved = { items: [{ id: 'stored-file', type: 'files', title: 'Existing file', target: { filePath: '/workspace/kept.png' } }], activeId: 'stored-file' };
+  const saved = { items: [{ id: 'stored-file', type: 'file-preview', title: 'kept.png', target: { filePath: '/workspace/kept.png' } }], activeId: 'stored-file' };
   vi.mocked(window.todexWeb.store.get).mockImplementationOnce(() => pending as never);
   await render('a');
   const trigger = container.querySelector<HTMLElement>('[aria-label="新建工作台标签"]');
@@ -162,7 +162,7 @@ it('disables adding tabs until delayed stored tabs have finished restoring', asy
   expect(document.querySelector('[role="menu"]')).toBeNull();
   expect(window.todexWeb.store.set).not.toHaveBeenCalled();
   await act(async () => { resolve(saved); });
-  expect(tabButton('文件')).toBeTruthy();
+  expect(tabButton('文件预览')).toBeTruthy();
   expect(container.querySelector('img')?.alt).toBe('kept.png');
   expect(disk.get(tabsKey(scope('a')))).toEqual(saved);
   expect(trigger?.hasAttribute('disabled') || trigger?.getAttribute('aria-disabled') === 'true').toBe(false);
